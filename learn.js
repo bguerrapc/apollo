@@ -1,0 +1,627 @@
+'use strict';
+/* The Today, Learn, Scales and Chords views: daily plan, topic map, lessons, explorers, exercises and progress. */
+{
+const { $, el, store, nameOf, spell, key } = Apolo, S = window.ApoloScales, C = window.ApolloChords, COURSES = { learn: window.ApoloLessons, scales: S.lessons, chords: C.lessons }, ALL = Object.values(COURSES).flat();
+let course = store.get('view', '') in COURSES ? store.get('view', '') : 'learn', LESSONS = COURSES[course];
+const W = {
+  en: { map: 'Learning to read', next: 'Suggested next', choices: { learn: 'Learn', review: 'Review', known: 'I know this', later: 'Later' }, dims: { name: 'Recognise', quiz: 'Understand', play: 'Play' },
+    ex: { name: 'Name the notes', look: 'Recognise it', play: 'Play the notes', rhythm: 'Play the rhythm', quiz: 'Quick questions', missing: 'Find the missing note', see: 'Name the interval', ear: 'By ear', scale: 'Play a scale', tempo: 'Play in tempo', sign: 'Name the key', chord: 'Name the chord', degree: 'Find the chord' }, check: 'Check it in 6 questions', checkHint: 'You marked this as known. A short check is optional.',
+    back: 'Back to the lesson', hear: 'Hear it', quiet: 'Stop', skip: 'Show me', more: 'Another round', again: 'Try it again', other: 'Another rhythm', begin: 'Start', input: 'Answer with', mic: 'My piano', screen: 'The screen', bpm: 'Speed', tap: 'Tap here, or press the space bar',
+    which: 'Which note is this?', playThis: 'Play the marked note.', right: 'Right.', notRight: n => `Not quite. This is ${n}.`, played: (a, b) => `You played ${a}. This note is ${b}. Play it to go on.`, octave: n => `Right name, but another octave. Find this ${n}.`, unsure: 'I could not hear that clearly. Play it once more.', shown: n => `It is ${n}. The key is marked below. Play it to go on.`,
+    done: (a, b) => `${a} of ${b} right the first time.`, checked: (a, b) => a === b ? `All ${b} right. You know this one.` : a >= b - 1 ? `${a} of ${b} right. You know most of this.` : `${a} of ${b} right. A review could help. You decide.`,
+    opening: 'Waiting for the microphone. Allow it if your browser asks.', denied: 'The microphone is not available here. Choose "The screen" to answer without it.',
+    rhythmHow: 'You hear one bar of clicks. Then play the rhythm on any key. The clicks go silent so the microphone hears only you.', ready: 'Listen to the count.', go: 'Play now.', rhythm: r => `On time: ${r.right}. Early or late: ${r.wrong}. Missed: ${r.missed}.` + (r.extra ? ` Extra: ${r.extra}.` : ''), nothing: 'No notes were heard. Try again, closer to the piano.',
+    mastered: 'You can do this reliably.', stat: (n, of) => of ? `${n} right in ${of} so far` : 'Not tried yet', early: 'early', late: 'late', state: { right: 'right', wrong: 'wrong', missed: 'missed', next: 'next' },
+    backup: 'Backup', backupText: 'Your progress lives in this browser. Save a file to keep it safe or move it to another device. PDFs are not included, so add them again there.', save: 'Save a backup file', load: 'Open a backup file', saved: 'Backup saved.', notSaved: 'The file was not saved.', loaded: 'Backup opened. Your progress is up to date.', badBackup: 'This is not an Apollo backup file.',
+    metro: 'Metronome', start: 'Start', beats: 'Beats in a bar', phones: 'I am using headphones (keep clicking while Apollo listens)', learn: 'Learn', scales: 'Scales', practice: 'Practise',
+    from: 'First note', kind: 'Scale', hands: { r: 'Right hand', l: 'Left hand', b: 'Both' }, playIt: 'Play it on my piano', inTempo: 'Play it in tempo', offline: 'Offline', offReady: 'Saved on this device. Apollo opens without internet from now on.', offSaving: 'Saving Apollo on this device, so it opens without internet.', offIos: 'To put it on your Home Screen, tap Share and then Add to Home Screen.', install: 'Install Apollo', silent: n => `I did not hear ${n}. Play all the notes together to go on.`, fingerNote: 'The numbers are a common fingering, 1 is the thumb. Teachers vary, so use yours if it differs.', bothNote: 'With both hands an octave apart, the microphone can miss a note that only one hand played wrong.',
+    chords: 'Chords', today: 'Today', playChord: 'Play the marked chord, all notes together.', tempoHow: 'You hear one bar of clicks. Then play one note on each beat.', tempo: r => `Right and on time: ${r.right}. Early or late: ${r.off}. Wrong or missed: ${r.bad}.` + (r.unsure ? ` Unsure: ${r.unsure}.` : ''),
+    root: 'Root', type: 'Chord', notes: 'Notes', symbol: 'Symbol', position: 'Position', positions: ['Root position', 'First inversion', 'Second inversion', 'Third inversion'], size: 'Size', sizes: ['Three notes', 'Four notes'], progression: 'Progression', keyOf: 'Key', chordsOf: n => `Chords of ${n}`,
+    whichKey: k => `Which ${k} key has this signature?`, whichChord: 'Which chord is this?', whichPosition: 'Which position is it in?', whichDegree: (r, k) => `Which chord is ${r} in ${k}?`, noSigns: 'no sharps or flats', signature: 'Signature', relative: 'Relative minor', circle: 'Circle of fifths. Tap a key.', hearScale: 'Hear the scale',
+    planTitle: "Today's plan", planDone: 'Everything on today\'s plan is done. Anything more is a bonus.', planHint: 'Built from what you practised, what you missed and what comes next. Do any part of it, in any order.', newPlan: 'Suggest something else', go: 'Start', doneMark: 'done', toToday: "Back to today's plan",
+    task: { review: t => `Review: ${t}`, fresh: t => `Next lesson: ${t}`, scale: t => `Scale of the day: ${t}`, bars: (p, b) => `${p}, bar ${b}`, piece: p => `Play a few bars of ${p}` }, why: { review: 'You have worked on this before, and it is time to bring it back.', weak: 'You missed some of these last time.', fresh: 'This comes next in the course.', scale: 'One scale a day, up and down, slowly.', bars: 'The bar that needs the most work.', piece: 'Keep your piece moving.' },
+    past: 'Last four weeks', pastText: (d, n, p) => d ? `You practised on ${d} ${d === 1 ? 'day' : 'days'}, with ${n} answers, ${p}% right the first time.` : 'Nothing yet. Each day you practise adds a bar here.', dayBar: (d, n, p) => n ? `${d}: ${n} answers, ${p}% right` : `${d}: no practice`, bars: 'Answers for each day', where: 'Where you are', reliable: (a, n) => `${a} of ${n} topics reliable`, courses: { learn: 'Reading', scales: 'Scales', chords: 'Chords' }, name: (n, k) => `${n} ${k}`, pattern: 'Steps', half: 'half', whole: 'whole', wide: 'whole + half', degrees: 'Degrees', same: 'Same notes as', versus: 'Compare with', differs: (d, a, b) => `${d}: ${a} here, ${b} there`, ord: ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'], goingUp: 'going up',
+    whichMissing: n => `Which note is missing from ${n}?`, whichInterval: 'Which interval is this?', whichHeard: 'Which one do you hear?', slower: 'Slower', faster: 'Faster' },
+  pt: { map: 'Aprendendo a ler', next: 'Sugestão', choices: { learn: 'Aprender', review: 'Revisar', known: 'Já sei', later: 'Depois' }, dims: { name: 'Reconhecer', quiz: 'Entender', play: 'Tocar' },
+    ex: { name: 'Dizer as notas', look: 'Reconhecer', play: 'Tocar as notas', rhythm: 'Tocar o ritmo', quiz: 'Perguntas rápidas', missing: 'Achar a nota que falta', see: 'Dizer o intervalo', ear: 'De ouvido', scale: 'Tocar uma escala', tempo: 'Tocar no tempo', sign: 'Dizer o tom', chord: 'Dizer o acorde', degree: 'Achar o acorde' }, check: 'Conferir em 6 perguntas', checkHint: 'Você marcou que já sabe. Uma verificação curta é opcional.',
+    back: 'Voltar à lição', hear: 'Ouvir', quiet: 'Parar', skip: 'Mostrar', more: 'Mais uma rodada', again: 'Tentar de novo', other: 'Outro ritmo', begin: 'Começar', input: 'Responder com', mic: 'Meu piano', screen: 'A tela', bpm: 'Velocidade', tap: 'Toque aqui ou aperte a barra de espaço',
+    which: 'Que nota é esta?', playThis: 'Toque a nota marcada.', right: 'Certo.', notRight: n => `Quase. Esta é ${n}.`, played: (a, b) => `Você tocou ${a}. Esta nota é ${b}. Toque para continuar.`, octave: n => `O nome está certo, mas a oitava é outra. Encontre este ${n}.`, unsure: 'Não ouvi com clareza. Toque mais uma vez.', shown: n => `É ${n}. A tecla está marcada abaixo. Toque para continuar.`,
+    done: (a, b) => `${a} de ${b} certas na primeira tentativa.`, checked: (a, b) => a === b ? `Todas as ${b} certas. Você sabe este assunto.` : a >= b - 1 ? `${a} de ${b} certas. Você sabe quase tudo.` : `${a} de ${b} certas. Uma revisão pode ajudar. Você decide.`,
+    opening: 'Aguardando o microfone. Permita o acesso se o navegador pedir.', denied: 'O microfone não está disponível aqui. Escolha "A tela" para responder sem ele.',
+    rhythmHow: 'Você ouve um compasso de cliques. Depois, toque o ritmo em qualquer tecla. Os cliques param para o microfone ouvir só você.', ready: 'Ouça a contagem.', go: 'Toque agora.', rhythm: r => `No tempo: ${r.right}. Adiantadas ou atrasadas: ${r.wrong}. Não tocadas: ${r.missed}.` + (r.extra ? ` A mais: ${r.extra}.` : ''), nothing: 'Nenhuma nota foi ouvida. Tente de novo, mais perto do piano.',
+    mastered: 'Você já faz isto com segurança.', stat: (n, of) => of ? `${n} certas em ${of} até agora` : 'Ainda não praticado', early: 'adiantada', late: 'atrasada', state: { right: 'certa', wrong: 'errada', missed: 'não tocada', next: 'próxima' },
+    backup: 'Cópia de segurança', backupText: 'Seu progresso fica neste navegador. Salve um arquivo para guardar ou levar para outro aparelho. Os PDFs não vão junto, então adicione-os de novo lá.', save: 'Salvar cópia', load: 'Abrir cópia', saved: 'Cópia salva.', notSaved: 'O arquivo não foi salvo.', loaded: 'Cópia aberta. Seu progresso está em dia.', badBackup: 'Este arquivo não é uma cópia do Apollo.',
+    metro: 'Metrônomo', start: 'Começar', beats: 'Tempos por compasso', phones: 'Estou com fones (manter os cliques enquanto o Apollo ouve)', learn: 'Aprender', scales: 'Escalas', practice: 'Praticar',
+    from: 'Primeira nota', kind: 'Escala', hands: { r: 'Mão direita', l: 'Mão esquerda', b: 'As duas' }, playIt: 'Tocar no meu piano', inTempo: 'Tocar no tempo', offline: 'Sem internet', offReady: 'Salvo neste aparelho. A partir de agora, o Apollo abre sem internet.', offSaving: 'Salvando o Apollo neste aparelho, para abrir sem internet.', offIos: 'Para colocar na Tela de Início, toque em Compartilhar e depois em Adicionar à Tela de Início.', install: 'Instalar o Apollo', silent: n => `Não ouvi ${n}. Toque todas as notas juntas para continuar.`, fingerNote: 'Os números são um dedilhado comum, 1 é o polegar. Professores variam, então use o seu se for diferente.', bothNote: 'Com as duas mãos em oitavas, o microfone pode não perceber uma nota que só uma das mãos errou.',
+    chords: 'Acordes', today: 'Hoje', playChord: 'Toque o acorde marcado, todas as notas juntas.', tempoHow: 'Você ouve um compasso de cliques. Depois, toque uma nota em cada tempo.', tempo: r => `Certas e no tempo: ${r.right}. Adiantadas ou atrasadas: ${r.off}. Erradas ou não tocadas: ${r.bad}.` + (r.unsure ? ` Incertas: ${r.unsure}.` : ''),
+    root: 'Fundamental', type: 'Acorde', notes: 'Notas', symbol: 'Cifra', position: 'Posição', positions: ['Estado fundamental', 'Primeira inversão', 'Segunda inversão', 'Terceira inversão'], size: 'Tamanho', sizes: ['Três notas', 'Quatro notas'], progression: 'Progressão', keyOf: 'Tom', chordsOf: n => `Acordes de ${n}`,
+    whichKey: k => `Qual tom ${k} tem esta armadura?`, whichChord: 'Que acorde é este?', whichPosition: 'Em que posição ele está?', whichDegree: (r, k) => `Qual é o acorde ${r} em ${k}?`, noSigns: 'sem sustenidos nem bemóis', signature: 'Armadura', relative: 'Relativa menor', circle: 'Ciclo das quintas. Toque em um tom.', hearScale: 'Ouvir a escala',
+    planTitle: 'Plano de hoje', planDone: 'Tudo do plano de hoje está feito. O que vier a mais é bônus.', planHint: 'Montado com o que você praticou, o que errou e o que vem a seguir. Faça qualquer parte, em qualquer ordem.', newPlan: 'Sugerir outra coisa', go: 'Começar', doneMark: 'feito', toToday: 'Voltar ao plano de hoje',
+    task: { review: t => `Revisar: ${t}`, fresh: t => `Próxima lição: ${t}`, scale: t => `Escala do dia: ${t}`, bars: (p, b) => `${p}, compasso ${b}`, piece: p => `Toque alguns compassos de ${p}` }, why: { review: 'Você já trabalhou nisto, e é hora de retomar.', weak: 'Você errou algumas destas da última vez.', fresh: 'É o que vem a seguir no curso.', scale: 'Uma escala por dia, subindo e descendo, devagar.', bars: 'O compasso que mais precisa de trabalho.', piece: 'Mantenha sua peça andando.' },
+    past: 'Últimas quatro semanas', pastText: (d, n, p) => d ? `Você praticou em ${d} ${d === 1 ? 'dia' : 'dias'}, com ${n} respostas, ${p}% certas na primeira tentativa.` : 'Nada ainda. Cada dia de prática acrescenta uma barra aqui.', dayBar: (d, n, p) => n ? `${d}: ${n} respostas, ${p}% certas` : `${d}: sem prática`, bars: 'Respostas em cada dia', where: 'Onde você está', reliable: (a, n) => `${a} de ${n} assuntos com segurança`, courses: { learn: 'Leitura', scales: 'Escalas', chords: 'Acordes' }, name: (n, k) => `${n} ${k}`, pattern: 'Distâncias', half: 'semitom', whole: 'tom', wide: 'tom e meio', degrees: 'Graus', same: 'Mesmas notas de', versus: 'Comparar com', differs: (d, a, b) => `${d}: ${a} aqui, ${b} lá`, ord: ['1º', '2º', '3º', '4º', '5º', '6º', '7º'], goingUp: 'na subida',
+    whichMissing: n => `Qual nota falta em ${n}?`, whichInterval: 'Que intervalo é este?', whichHeard: 'Qual delas você ouve?', slower: 'Mais lento', faster: 'Mais rápido' }
+};
+const w = () => W[Apolo.lang], tx = pair => pair[Apolo.lang === 'pt' ? 1 : 0];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// ---------- progress ----------
+// For each topic: what the learner chose, the latest answers for each skill (1 right the first time, 0 not), and misses for each note.
+const NEED = { name: 20, play: 20, quiz: 10 };
+const needOf = (l, d) => l.kinds ? { name: 16, play: 45, quiz: 10 }[d] : l.rhythms ? { name: 12, play: 5, quiz: 10 }[d] : l.circle || l.chords || l.harmony || l.paths ? { name: 16, play: 12, quiz: 10 }[d] : NEED[d];
+/** The exercises of a topic, best first, each with the skill it trains. */
+const exOf = l => [
+  l.notes && ['name', 'name'], l.look && ['look', 'name'], l.kinds && ['scale', 'play'], l.kinds && ['tempo', 'play'], l.intervals && ['see', 'name'], l.circle && ['sign', 'name'], l.chords && ['chord', 'name'], l.harmony && ['degree', 'name'], l.kinds && ['missing', 'name'],
+  (l.among || l.intervals) && ['ear', 'name'], l.rhythms && ['rhythm', 'play'], !l.kinds && !l.rhythms && !l.circle && ['play', 'play'], l.quiz && ['quiz', 'quiz']].filter(Boolean);
+let progress = store.get('learn', {});
+const of = id => progress[id] || (progress[id] = { choice: null, name: [], play: [], quiz: [], miss: {} });
+const dimsOf = l => ['name', 'quiz', 'play'].filter(d => exOf(l).some(e => e[1] === d));
+const share = (l, d) => of(l.id)[d].slice(-needOf(l, d)).reduce((a, b) => a + b, 0) / needOf(l, d);
+const mastered = (l, d) => of(l.id)[d].length >= needOf(l, d) && share(l, d) >= .9;
+const level = l => dimsOf(l).reduce((a, d) => a + share(l, d), 0) / dimsOf(l).length;
+const saveProgress = () => store.set('learn', progress);
+function record(l, d, ok, item) {
+  const p = of(l.id); p[d].push(ok ? 1 : 0); p[d] = p[d].slice(-40);
+  if (item) p.miss[item] = Math.max(0, Math.min(4, (p.miss[item] || 0) + (ok ? -1 : 2)));
+  p.when = Date.now(); saveProgress(); logDay(ok);
+}
+const dayOf = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+let log = store.get('log', {});
+/** Count one answer of today: [answers, right the first time]. */
+function logDay(ok, right = ok ? 1 : 0, all = 1) { const d = log[dayOf()] || (log[dayOf()] = [0, 0]); d[0] += all; d[1] += right; store.set('log', log); }
+const nextTopic = (list = LESSONS) => list.find(l => !['known', 'later'].includes(of(l.id).choice) && !dimsOf(l).every(d => mastered(l, d)));
+
+const lastTopic = () => LESSONS.find(l => l.id === store.get('topic.' + course, '')) || LESSONS.find(l => l.id === store.get('topic', '')) || nextTopic() || LESSONS[0];
+let topic = lastTopic(), run = null, tone = null, keys = null, input = store.get('input', 'mic'), bpm = store.get('bpm', 60), note = null;
+const say = f => { note = f; $('l-status').textContent = f ? f() : ''; };
+
+// ---------- topic map: the course written as a rising scale ----------
+function drawMap() {
+  const box = $('l-sheet'); box.textContent = ''; box.className = 'wide';
+  const inner = el('div', 'map'); box.append(inner);
+  for (let i = 0; i < 5; i++) { const s = el('i', 'staffline'); s.style.top = 62 + i * 20 + 'px'; inner.append(s); }
+  const sug = nextTopic();
+  LESSONS.forEach((l, i) => {
+    const p = of(l.id), b = el('button', 'topic' + (l === topic ? ' on' : '') + (p.choice ? ' ' + p.choice : '')), h = el('span', 'head'), full = Math.round(level(l) * 100);
+    b.style.left = (i + .5) / LESSONS.length * 100 + '%'; h.style.top = 142 - i * 10 + 'px'; h.style.setProperty('--full', (p.choice === 'known' ? 100 : full) + '%');
+    if (p.choice === 'known') h.textContent = '✓';
+    b.append(h, el('span', 'label', tx(l.title))); if (l === sug) b.append(el('span', 'sug', w().next));
+    b.setAttribute('aria-pressed', l === topic); b.onclick = () => { topic = l; store.set('topic.' + course, l.id); if (l.kinds) { look.kind = l.kinds[0]; look.vs = S.KINDS[look.kind].vs; } show(); };
+    inner.append(b);
+  });
+  const on = inner.querySelector('.on'); if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.clientWidth / 2;
+}
+
+// ---------- the lesson ----------
+const figOpts = p => p.open || p.time === '8/4' ? { showTime: false, barWidth: 400, time: p.time || '4/4', keySig: p.keySig } : { time: p.time || '4/4' };
+function button(text, f, cls) { const b = el('button', cls || '', text); b.onclick = f; return b; }
+function show() {
+  halt(); run = null; say(null); $('l-keys').hidden = true; $('l-tools').replaceChildren(); $('l-answers').replaceChildren(); $('l-run').hidden = true; $('l-lesson').hidden = false;
+  drawMap();
+  const l = topic, p = of(l.id), box = $('l-lesson'); box.textContent = '';
+  const head = el('div', 'lessonhead'); head.append(el('h2', '', tx(l.title)));
+  const pick = el('div', 'take'); pick.setAttribute('role', 'group');
+  for (const [c, label] of Object.entries(w().choices)) { const b = button(label, () => { p.choice = p.choice === c ? null : c; saveProgress(); show(); }); b.setAttribute('aria-pressed', p.choice === c); pick.append(b); }
+  head.append(pick); box.append(head);
+  const ex = el('div', 'bar'); exOf(l).forEach(([kind], i) => ex.append(button(w().ex[kind], () => start(kind), i ? '' : 'main')));
+  if (p.choice === 'known' && l.quiz) { box.append(el('p', '', w().checkHint)); ex.append(button(w().check, () => start('check'))); }
+  const skills = el('div', 'skills');
+  for (const d of dimsOf(l)) {
+    const n = needOf(l, d), got = Math.round(share(l, d) * n), s = el('div'), bar = el('div', 'meter'), fill = el('i'); fill.style.width = got / n * 100 + '%'; bar.append(fill);
+    s.append(el('strong', '', w().dims[d]), bar, el('span', '', mastered(l, d) ? w().mastered : w().stat(got, Math.min(n, p[d].length)))); skills.append(s);
+  }
+  const own = l.kinds ? explore : l.circle ? exploreCircle : l.harmony ? exploreHarmony : l.paths ? explorePaths : l.chords ? exploreChords : null; if (own) { const x = el('div', 'explorer'); box.append(x); own(x); }
+  if (p.choice === 'known' || p.choice === 'review') box.append(ex, skills);
+  for (const page of l.pages) {
+    const sec = el('section', 'page'), fig = el('div', 'fig'), side = el('div'); side.append(el('p', '', tx(page.text))); sec.append(side); box.append(sec); if (!page.fig) continue; sec.append(fig);
+    const steps = Apolo.staff(fig, page.fig, figOpts(page));
+    if (steps && steps.length) { const h = button(w().hear, () => listen(steps, h)); side.append(h); }
+  }
+  if (p.choice !== 'known' && p.choice !== 'review') box.append(ex, skills);
+}
+async function listen(steps, b, idle = w().hear) {
+  if (tone) { const was = tone; tone.stop(); if (was.button === b) return; }
+  const me = { button: b, stop: () => {} }; tone = me; b.textContent = w().quiet;
+  const player = await Apolo.play(steps, .7, { onStep: i => steps.forEach((s, k) => s.heads.forEach(h => h.classList.toggle('now', k === i))), onEnd: () => { b.textContent = idle; steps.forEach(s => s.heads.forEach(h => h.classList.remove('now'))); if (tone === me) tone = null; } });
+  me.stop = player.stop; if (tone !== me) player.stop();
+}
+function halt() { if (tone) tone.stop(); Apolo.mic.stop(); if (run) { clearTimeout(run.timer); if (run.beat) run.beat.stop(); run.over = true; } if (metro) stopMetro(); }
+
+// ---------- scale explorer ----------
+const look = { pc: 0, kind: 'major', vs: 'minor', hand: 'r', ...store.get('scale', {}) };
+if (!S.KINDS[look.kind]) look.kind = 'major'; if (!S.KINDS[look.vs]) look.vs = 'minor';
+const tonicName = n => spell(n + 4), scaleName = (n, kind) => w().name(tonicName(n), tx(S.KINDS[kind].name)), keyName = (n, kind) => scaleName(n, kind).replace(/ natural$|natural (?=minor)/, ''), cap = t => t[0].toUpperCase() + t.slice(1);
+const row = notes => notes.map(n => n + ':q').join(' ');
+/** Draw a scale. Melodic minor differs on the way down, so it is shown both ways; others only going up, unless `both`. */
+const handsOf = h => h === 'b' ? ['r', 'l'] : [h];
+/** Finger numbers for the notes of a scale, in the order they are drawn. */
+const fingersFor = (name, kind, hand, down) => { const out = {}; for (const h of handsOf(hand)) { const f = S.fingers(name, kind, h); if (f) out[h] = down ? [...f.up, ...f.down] : f.up; } return Object.keys(out).length ? out : null; };
+function drawScale(box, name, kind, hand, both) {
+  const parts = handsOf(hand).map(h => [h, S.build(name, kind, h)]), two = both || !!S.KINDS[kind].down;
+  return Apolo.staff(box, (two ? ['up', 'down'] : ['up']).map(way => Object.fromEntries(parts.map(([h, b]) => [h, row(b[way])]))), { under: fingersFor(name, kind, hand, two), time: '8/4', showTime: false, barWidth: 300 }) || [];
+}
+/** Choices that redraw their panel keep the keyboard focus where it was. */
+function controls(box) {
+  const pick = (label, list, now, f) => { const g = el('div', 'take'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); for (const [v, text] of list) { const b = button(text, () => { const i = [...g.children].indexOf(b), at = [...box.querySelectorAll('.take')].indexOf(g); f(v); box.querySelectorAll('.take')[at].children[i].focus(); }); b.setAttribute('aria-pressed', v === now); g.append(b); } return g; };
+  const menu = (label, list, now, f) => { const l = el('label', '', label + ' '), s = el('select'); for (const [k, text] of list) { const o = el('option', '', text); o.value = k; s.append(o); } s.value = now; s.onchange = () => { const at = [...box.querySelectorAll('select')].indexOf(s); f(s.value); box.querySelectorAll('select')[at].focus(); }; l.append(s); return l; };
+  return { pick, menu };
+}
+const pressKey = async m => { const c = await Apolo.sound(); Apolo.strike(c.destination, m, c.currentTime, .6); };
+function explore(box) {
+  if (tone) tone.stop(); store.set('scale', look); box.textContent = '';
+  const again = change => { Object.assign(look, change); explore(box); }, K = S.KINDS[look.kind], name = S.tonic(look.pc, look.kind), { pick, menu: pull } = controls(box);
+  const menu = (label, now, not, f) => pull(label, Object.entries(S.KINDS).filter(([k]) => k !== not).map(([k, q]) => [k, tx(q.long)]), now, f);
+  const top = el('div', 'bar'); top.append(menu(w().kind, look.kind, '', k => again({ kind: k, vs: S.KINDS[k].vs })), pick(w().from, Array.from({ length: 12 }, (_, i) => [i, tonicName(S.tonic(i, look.kind))]), look.pc, pc => again({ pc })));
+  const title = el('h3', '', cap(scaleName(name, look.kind))), fig = el('div', 'fig'), board = el('div', 'keys'); box.append(top, title, fig, board);
+  const steps = drawScale(fig, name, look.kind, look.hand);
+  const kb = Apolo.keyboard(board, { lo: look.hand === 'r' ? 60 : 36, hi: look.hand === 'l' ? 65 : 84, onKey: pressKey }); kb.paint(handsOf(look.hand).flatMap(h => S.build(name, look.kind, h).up.map(n => key(n).midi)));
+  const act = el('div', 'bar'), hear = button(w().hear, () => listen(steps, hear)); act.append(hear, button(w().playIt, () => start('scale', { name, kind: look.kind }), 'main'), button(w().inTempo, () => start('tempo', { name, kind: look.kind })), pick(w().input, Object.entries(w().hands), look.hand, hand => again({ hand }))); box.append(act);
+  box.append(el('p', '', tx(K.about))); const small = [S.fingers(name, look.kind, 'r') && w().fingerNote, look.hand === 'b' && w().bothNote].filter(Boolean); if (small.length) box.append(el('p', 'small', small.join(' ')));
+  const facts = el('dl', 'facts'), fact = (a, b) => facts.append(el('dt', '', a), el('dd', '', b));
+  fact(w().degrees, S.formula(K.semis).join('  ') + (K.down ? ` (${w().goingUp})` : '')); fact(w().pattern, S.steps(K.semis).map(s => [w().half, w().whole, w().wide][s - 1]).join(', ') + (K.down ? ` (${w().goingUp})` : ''));
+  const p = S.parent(name, look.kind); if (p) fact(w().same, scaleName(p, 'major')); box.append(facts);
+  // the comparison keeps the first note, so only the colour changes
+  const vs = el('div', 'bar'), fig2 = el('div', 'fig'), V = S.KINDS[look.vs]; vs.append(menu(w().versus, look.vs, look.kind, k => again({ vs: k }))); box.append(vs, fig2);
+  const other = drawScale(fig2, name, look.vs, look.hand === 'b' ? 'r' : look.hand), hear2 = button(w().hear, () => listen(other, hear2)); vs.append(hear2);
+  const a = S.build(name, look.kind).up, b = S.build(name, look.vs).up, diff = a.map((n, i) => i).filter(i => key(a[i]).midi !== key(b[i]).midi);
+  for (const i of diff) for (const s of [steps[i], other[i]]) if (s) s.heads.forEach(h => h.classList.add('differs'));
+  box.append(el('p', '', cap(diff.map(i => w().differs(w().ord[i], spell(a[i]), spell(b[i]))).join('. ')) + '.' + (K.down || V.down ? ` (${cap(w().goingUp)}.)` : '')));
+}
+
+// ---------- circle of fifths ----------
+const near = { sign: 0, ...store.get('circle', {}) };
+const inBoth = f => ['en', 'pt'].map(l => { const was = Apolo.lang; Apolo.lang = l; try { return f(W[l], l === 'pt' ? 1 : 0); } finally { Apolo.lang = was; } });
+const vexKey = n => n[0].toUpperCase() + n.slice(1);
+function exploreCircle(box) {
+  if (tone) tone.stop(); store.set('circle', near); box.textContent = '';
+  const at = S.CIRCLE[near.sign] || S.CIRCLE[0], ring = el('div', 'circle'), side = el('div'), both = el('div', 'page'); ring.setAttribute('role', 'group'); ring.setAttribute('aria-label', w().circle);
+  S.CIRCLE.forEach((c, i) => {
+    const a = i * Math.PI / 6 - Math.PI / 2, b = button('', () => { near.sign = i; exploreCircle(box); box.querySelectorAll('.circle button')[i].focus(); }); b.append(el('strong', '', tonicName(c.major)), el('span', '', scaleName(c.minor, 'minor').split(' ')[0] + ' m'));
+    b.setAttribute('aria-label', `${scaleName(c.major, 'major')}, ${keyName(c.minor, 'minor')}`); b.setAttribute('aria-pressed', c === at); b.style.left = 50 + 40 * Math.cos(a) + '%'; b.style.top = 50 + 40 * Math.sin(a) + '%'; ring.append(b);
+  });
+  ring.append(el('p', 'mid', at.sharps ? Math.abs(at.sharps) + (at.sharps > 0 ? ' ♯' : ' ♭') : '0'));
+  side.append(el('h3', '', cap(scaleName(at.major, 'major')))); const fig = el('div', 'fig'); side.append(fig);
+  const steps = Apolo.staff(fig, [{ r: row(S.build(at.major, 'major').up.map(k => k[0] + k.at(-1))) }], { time: '8/4', showTime: false, barWidth: 300, keySig: vexKey(at.major) }) || [];
+  const real = S.build(at.major, 'major').up; steps.forEach((s, i) => { s.sounds = [[key(real[i]).midi, 1]]; s.midis = [key(real[i]).midi]; });
+  const hear = button(w().hearScale, () => listen(steps, hear, w().hearScale)), facts = el('dl', 'facts'), fact = (a, b) => facts.append(el('dt', '', a), el('dd', '', b));
+  fact(w().signature, at.signs.length ? at.signs.map(n => spell(n + 4)).join(', ') : w().noSigns); fact(w().relative, cap(keyName(at.minor, 'minor'))); side.append(facts, hear); both.append(ring, side); box.append(both);
+}
+
+// ---------- chords ----------
+const chordLook = { pc: 0, type: 'maj', inv: 0, hand: 'r', key: 0, kind: 'major', size: 0, path: 0, ...store.get('chord', {}) };
+if (!C.TYPES[chordLook.type]) chordLook.type = 'maj'; if (!S.KINDS[chordLook.kind]) chordLook.kind = 'major'; if (!C.PATHS[chordLook.path]) chordLook.path = 0;
+const chordName = (n, type) => w().name(tonicName(n), tx(C.TYPES[type].name)), chordSign = (n, type) => vexKey(n).replace('b', '♭').replace('#', '♯') + C.TYPES[type].sign;
+const stack = keys => keys.join('+'), tagOf = h => h === 'l' ? 'b:' : 't:';
+const roots = type => Array.from({ length: 12 }, (_, i) => [i, tonicName(C.root(i, type))]), handPick = (pick, now, f) => pick(w().input, Object.entries(w().hands).slice(0, 2), now, f);
+function exploreChords(box) {
+  if (tone) tone.stop(); const l = topic, types = l.chords; if (!types.includes(chordLook.type)) chordLook.type = types[0]; const T = C.TYPES[chordLook.type]; if (chordLook.inv >= T.semis.length) chordLook.inv = 0;
+  store.set('chord', chordLook); box.textContent = ''; const { pick, menu } = controls(box), again = c => { Object.assign(chordLook, c); exploreChords(box); }, { type, inv, hand } = chordLook, name = C.root(chordLook.pc, type), keys = C.build(name, type, inv, hand);
+  const top = el('div', 'bar'), fig = el('div', 'fig'), board = el('div', 'keys'), act = el('div', 'bar');
+  top.append(menu(w().type, types.map(k => [k, cap(tx(C.TYPES[k].name))]), type, v => again({ type: v })), pick(w().root, roots(type), chordLook.pc, pc => again({ pc })), pick(w().position, T.semis.map((_, i) => [i, w().positions[i]]), inv, v => again({ inv: v })));
+  box.append(top, el('h3', '', cap(chordName(name, type)) + (inv ? `, ${w().positions[inv].toLowerCase()}` : '')), fig, board, act);
+  const steps = Apolo.staff(fig, [{ [hand]: row(keys) + ` x:q ${stack(keys)}:h` }], { time: keys.length + 3 + '/4', showTime: false, barWidth: 300 }) || [];
+  Apolo.keyboard(board, { lo: hand === 'r' ? 53 : 41, hi: hand === 'r' ? 89 : 77, onKey: pressKey }).paint(keys.map(k => key(k).midi));
+  const hear = button(w().hear, () => listen(steps, hear)); act.append(hear, button(w().playIt, () => start('play', { title: cap(chordName(name, type)), items: [...T.semis.keys(), 0].map((i, n, all) => tagOf(hand) + stack(n === all.length - 1 ? C.build(name, type, 0, hand) : C.build(name, type, i, hand))) }), 'main'), handPick(pick, hand, v => again({ hand: v })));
+  box.append(el('p', '', tx(T.about))); const facts = el('dl', 'facts'), fact = (a, b) => facts.append(el('dt', '', a), el('dd', '', b));
+  fact(w().notes, keys.map(spell).join(', ')); fact(w().symbol, chordSign(name, type) + (inv ? '/' + vexKey(keys[0].slice(0, -1)).replace('b', '♭').replace('#', '♯') : '')); box.append(facts);
+}
+/** A row of chords with their names, a way to hear each one, and one to play them all. */
+function chordRow(box, list, hand, title, pick, again) {
+  const fig = el('div', 'fig'), names = el('div', 'bar chords'), act = el('div', 'bar'), dur = ':q'; box.append(el('h3', '', title), fig, names, act);
+  const steps = Apolo.staff(fig, [{ [hand]: list.map(c => stack(c.keys) + dur).join(' ') }], { time: '8/4', showTime: false, barWidth: 300, under: { [hand]: list.map(c => c.roman) } }) || [];
+  list.forEach((c, i) => { const b = button('', () => { listen([{ ...steps[i], sounds: steps[i].sounds.map(q => [q[0], 2]) }], b, ''); label(); }), label = () => b.replaceChildren(el('span', '', c.roman), el('strong', '', chordSign(c.root, c.type))); label(); b.setAttribute('aria-label', `${c.roman}, ${chordName(c.root, c.type)}`); b.addEventListener('click', () => setTimeout(label, 1900)); names.append(b); });
+  const hear = button(w().hear, () => listen(steps.map((s, i) => ({ ...s, at: i * 2, sounds: s.sounds.map(q => [q[0], 2]) })), hear)); act.append(hear, button(w().playIt, () => start('play', { title, items: list.map(c => tagOf(hand) + stack(c.keys)), under: list.map(c => c.roman) }), 'main'), handPick(pick, hand, v => again({ hand: v })));
+}
+function exploreHarmony(box) {
+  if (tone) tone.stop(); store.set('chord', chordLook); box.textContent = ''; const { pick, menu } = controls(box), again = c => { Object.assign(chordLook, c); exploreHarmony(box); }, { kind, hand } = chordLook, name = S.tonic(chordLook.key, kind), top = el('div', 'bar');
+  top.append(menu(w().kind, Object.entries(S.KINDS).map(([k, q]) => [k, tx(q.long)]), kind, v => again({ kind: v })), pick(w().from, Array.from({ length: 12 }, (_, i) => [i, tonicName(S.tonic(i, kind))]), chordLook.key, v => again({ key: v })), pick(w().size, w().sizes.map((x, i) => [i, x]), chordLook.size, v => again({ size: v }))); box.append(top);
+  chordRow(box, C.inScale(name, kind, !!chordLook.size, hand), hand, w().chordsOf(scaleName(name, kind)), pick, again);
+}
+function explorePaths(box) {
+  if (tone) tone.stop(); store.set('chord', chordLook); box.textContent = ''; const { pick, menu } = controls(box), again = c => { Object.assign(chordLook, c); explorePaths(box); }, p = C.PATHS[chordLook.path], name = S.tonic(chordLook.key, p.kind), top = el('div', 'bar');
+  top.append(menu(w().progression, C.PATHS.map((x, i) => [i, x.name]), chordLook.path, v => again({ path: +v })), pick(w().keyOf, Array.from({ length: 12 }, (_, i) => [i, tonicName(S.tonic(i, p.kind))]), chordLook.key, v => again({ key: v }))); box.append(top);
+  chordRow(box, C.path(name, p, chordLook.hand), chordLook.hand, `${p.name}, ${keyName(name, p.kind === 'harmonic' ? 'minor' : 'major')}`, pick, again); box.append(el('p', '', tx(p.about)));
+}
+/** Chords for the "play" exercise of a chord topic. */
+function chordRound(l) {
+  const h = chordLook.hand, tag = tagOf(h);
+  if (l.harmony) { const n = S.tonic(rnd(12), 'major'), list = C.inScale(n, 'major', false, h); return { title: w().chordsOf(scaleName(n, 'major')), items: list.map(c => tag + stack(c.keys)), under: list.map(c => c.roman) }; }
+  if (l.paths) { const p = choose(C.PATHS), n = S.tonic(rnd(12), p.kind), list = C.path(n, p, h); return { title: `${p.name}, ${keyName(n, p.kind === 'harmonic' ? 'minor' : 'major')}`, items: list.map(c => tag + stack(c.keys)), under: list.map(c => c.roman) }; }
+  const items = []; while (items.length < 5) { const type = choose(l.chords), q = tag + stack(C.build(C.root(rnd(12), type), type, l.inversions ? rnd(3) : 0, h)); if (q !== items.at(-1)) items.push(q); }
+  return { items };
+}
+
+// ---------- exercises ----------
+const rnd = n => Math.floor(Math.random() * n);
+function start(kind, given) {
+  halt(); run = { fixed: !!given, kind: kind === 'scale' ? 'play' : kind, scale: kind === 'scale' || kind === 'tempo', given, topic, i: 0, first: true, good: 0, over: false };
+  $('l-lesson').hidden = true; $('l-run').hidden = false; $('l-answers').replaceChildren(); $('l-keys').hidden = true; $('l-meter').hidden = true; say(null); scrollTo(0, 0);
+  $('l-title').textContent = tx(topic.title) + ': ' + (kind === 'check' ? w().check : w().ex[kind]);
+  if (run.scale) { const k = given ? given.kind : choose(topic.kinds); run.given = given || { kind: k, name: S.tonic(Math.floor(Math.random() * 12), k) }; $('l-title').textContent = cap(scaleName(run.given.name, run.given.kind)); }
+  if (kind === 'play' && (topic.chords || topic.harmony || topic.paths)) { if (!given) run.given = chordRound(topic); if (run.given.title) $('l-title').textContent = run.given.title; }
+  if (kind === 'tempo') readyTempo(); else if (run.kind === 'name' || run.kind === 'play') startNotes(); else if (kind === 'rhythm') newRhythm(); else startQuestions();
+}
+function tools(...list) { $('l-tools').replaceChildren(button(w().back, show), ...list); }
+function chooseInput(again) {
+  const g = el('div', 'take'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', w().input);
+  for (const [k, label] of [['mic', w().mic], ['screen', w().screen]]) { const b = button(label, () => { if (input === k) return; input = k; store.set('input', k); again(); }); b.setAttribute('aria-pressed', input === k); g.append(b); }
+  return g;
+}
+function chooseHand(again) {
+  const g = el('div', 'take'); g.setAttribute('role', 'group');
+  const box = run.scale ? look : chordLook, save = run.scale ? 'scale' : 'chord';
+  for (const [k, label] of Object.entries(w().hands).slice(0, run.scale ? 3 : 2)) { const b = button(label, () => { if (box.hand === k) return; box.hand = k; store.set(save, box); again(); }); b.setAttribute('aria-pressed', box.hand === k); g.append(b); }
+  return g;
+}
+async function openMic(f) {
+  const me = run; $('l-meter').hidden = false; $('l-meter').firstElementChild.style.width = 0; say(() => w().opening);
+  try { const ok = await Apolo.mic.start(ev => { if (run === me && !me.over) f(ev); }, { onLevel: v => { $('l-meter').firstElementChild.style.width = v + '%'; } }); return ok && run === me && !me.over; }
+  catch { if (run === me) say(() => w().denied); return false; }
+}
+const choose = list => list[Math.floor(Math.random() * list.length)];
+// An item is what is played at one moment: "t:c4", a chord "t:c4+e4+g4", or both hands "t:c4&b:c3".
+const partsOf = q => q.split('&').map(p => ({ clef: p[0], keys: p.slice(2).split('+') })), midisOf = q => partsOf(q).flatMap(p => p.keys.map(k => key(k).midi));
+const midiOf = q => midisOf(q)[0], saidOf = q => partsOf(q)[0].keys.map(spell).join(' – ');
+
+/** Eight notes. Notes that were missed before come up more often, and the same note never comes twice in a row. */
+function pickNotes(l) {
+  const miss = of(l.id).miss, out = [];
+  if (run && run.scale) { const rows = handsOf(look.hand).map(h => { const { up, down } = S.build(run.given.name, run.given.kind, h); return [...up, ...down].map(n => tagOf(h) + n); }); return rows[0].map((_, i) => rows.map(x => x[i]).join('&')); }
+  if (run && run.given && run.given.items) return run.given.items;
+  if (l.intervals) { while (out.length < 8) { const p = makeInterval(); if (p[0] !== out.at(-1)) out.push('t:' + p[0], 't:' + p[1]); } return out; }
+  if (l.melody) {
+    // steps and small skips, half on each staff, the way a simple piece moves
+    const low = ['g2', 'a2', 'b2', 'c3', 'd3', 'e3', 'f3', 'g3', 'a3', 'b3', 'c4'], high = ['c4', 'd4', 'e4', 'f4', 'g4', 'a4', 'b4', 'c5', 'd5', 'e5', 'f5', 'g5'];
+    const walk = (row, p, tag) => { let i = 2 + Math.floor(Math.random() * (row.length - 4)); return Array.from({ length: 4 }, () => { const n = tag + row[i]; let d; do { d = [-2, -1, -1, 1, 1, 2][Math.floor(Math.random() * 6)]; } while (i + d < 0 || i + d >= row.length); i += d; return n; }); };
+    const parts = [walk(high, 0, 't:'), walk(low, 0, 'b:')]; return (Math.random() < .5 ? parts : parts.reverse()).flat();
+  }
+  // one staff per round keeps the page easy to read
+  const clefs = [...new Set(l.notes.map(n => n[0]))], weight = c => l.notes.filter(n => n[0] === c).reduce((a, n) => a + 1 + (miss[n] || 0), 0) / l.notes.filter(n => n[0] === c).length;
+  const c = clefs.length < 2 ? clefs[0] : Math.random() * (weight(clefs[0]) + weight(clefs[1])) < weight(clefs[0]) ? clefs[0] : clefs[1], pool = l.notes.filter(n => n[0] === c);
+  while (out.length < 8) {
+    const can = pool.filter(n => n !== out.at(-1)), sum = can.reduce((a, n) => a + 1 + (miss[n] || 0), 0); let r = Math.random() * sum;
+    out.push(can.find(n => (r -= 1 + (miss[n] || 0)) <= 0) || can[0]);
+  }
+  return out;
+}
+function drawRow() {
+  const box = $('l-sheet'); box.textContent = ''; box.className = '';
+  const part = (q, c) => partsOf(q).find(p => p.clef === c), hand = (c, items) => items.map(q => part(q, c) ? part(q, c).keys.join('+') + ':q' : 'x:q').join(' '), bars = [], has = c => run.items.some(q => part(q, c));
+  for (let i = 0; i < run.items.length; i += 8) { const some = run.items.slice(i, i + 8), bar = {}; if (has('t')) bar.r = hand('t', some); if (has('b')) bar.l = hand('b', some); bars.push(bar); }
+  const under = run.scale ? fingersFor(run.given.name, run.given.kind, look.hand, true) : run.given && run.given.under ? { [has('t') ? 'r' : 'l']: run.given.under } : null;
+  run.steps = Apolo.staff(box, bars, { time: '8/4', showTime: false, barWidth: 300, under }) || [];
+  addMarks(box);
+}
+function addMarks(box) { run.steps.forEach(s => { s.mark = el('span', 'mark'); s.mark.style.left = s.x + 'px'; s.mark.style.top = s.top + 'px'; box.append(s.mark); }); }
+const GLYPH = { right: '✓', wrong: '✕', next: '▾', missed: '–', unsure: '?', early: '‹', late: '›' };
+function setMark(s, state, sign) {
+  s.state = state; s.sign = sign; s.mark.className = 'mark ' + (state || ''); s.mark.textContent = GLYPH[sign || state] || '';
+  if (state) { s.mark.setAttribute('role', 'img'); s.mark.setAttribute('aria-label', sign ? w()[sign] : w().state[state]); }
+  s.heads.forEach(h => h.setAttribute('class', 'vf-stavenote ' + (['right', 'wrong', 'missed', 'unsure'].includes(state) ? state : '')));
+}
+async function startNotes() {
+  const me = run; me.i = 0; me.good = 0; me.first = true; me.wait = 0; me.items = pickNotes(me.topic); drawRow();
+  if (me.kind === 'name') { tools(); ask(); return; }
+  const redo = () => me.scale ? start('scale', me.given) : start('play', me.given && me.fixed ? me.given : undefined);
+  tools(chooseInput(redo), ...(me.scale || me.given && !me.fixed ? [chooseHand(redo)] : []), button(w().skip, reveal));
+  showKeys(m => { if (run === me && input === 'screen') answer(m); });
+  if (input === 'mic' && !await openMic(hearNote)) return;
+  ask();
+}
+function showKeys(f) {
+  const all = run.items.flatMap(midisOf); $('l-keys').hidden = false;
+  keys = Apolo.keyboard($('l-keys'), { lo: Math.min(48, ...all.map(m => m - m % 12)), hi: Math.max(84, ...all.map(m => m + (12 - m % 12) % 12)), onKey: m => { f(m); if (!Apolo.mic.on) pressKey(m); } });
+}
+function ask() {
+  const me = run; if (me.i >= me.items.length) return endNotes();
+  me.first = true; me.shown = false; me.held = new Set(); me.vague = 0; setMark(me.steps[me.i], 'next'); if (keys) keys.paint();
+  const s = me.steps[me.i]; if (me.kind === 'play') { const many = partsOf(me.items[me.i])[0].keys.length > 1; say(() => many ? w().playChord : w().playThis); return; }
+  say(() => w().which);
+  const q = me.items[me.i].slice(2), k = key(q); let options;
+  if (me.topic.notes.some(n => /:[a-g][#b]\d$/.test(n))) {
+    // nearby names: same letter with another sign, and the neighbours
+    const letters = 'cdefgab', at = letters.indexOf(k.letter), plain = k.letter, others = [plain, plain + '#', plain + 'b', letters[(at + 1) % 7], letters[(at + 6) % 7]].map(x => x + '4').filter(x => spell(x) !== spell(q));
+    options = shuffle([q, ...shuffle(others).slice(0, 3)]);
+  } else options = [...'cdefgab'].map(x => x + '4');
+  $('l-answers').replaceChildren(...options.map(o => button(spell(o), () => { if (me.wait > performance.now()) return; if (spell(o) === spell(q)) accept(); else miss(); })));
+}
+function hearNote(ev) {
+  const me = run; if (me.i >= me.items.length || Apolo.now() - (me.last || 0) < .12) return;
+  const want = midisOf(me.items[me.i]), j = ApoloListen.judgeChord(ev, want);
+  if (j.status === 'right') return accept();
+  // what was just accepted can be heard twice while it rings; that is not a try at the next one
+  if (me.i && Apolo.now() - (me.last || 0) < .6 && ApoloListen.judgeChord(ev, midisOf(me.items[me.i - 1])).status === 'right') return;
+  if (j.status === 'unsure') { if (want.length > 1 && ++me.vague > 1) return accept(true); say(() => w().unsure); return; }   // thick chords can stay unclear: go on, without counting it
+  if (want.length > 1 && !j.extra.length && j.missing.length && j.missing.length < want.length) return miss([], j.missing);
+  miss(want.length > 1 ? ev.notes.filter(n => n.s > .5 || want.includes(n.midi)).map(n => n.midi) : [ev.notes[0].midi]);
+}
+/** A key pressed on the screen. The notes of a chord can come one by one. */
+function answer(m) {
+  const me = run; if (me.over || me.i >= me.items.length) return; const want = midisOf(me.items[me.i]);
+  if (!want.includes(m)) return miss([m]);
+  me.held.add(m); if (want.every(x => me.held.has(x))) accept(); else keys.paint([...(me.shown ? want : []), ...me.held]);
+}
+function accept(vague) {
+  const me = run; if (me.over || me.i >= me.items.length) return; const item = me.items[me.i];
+  if (me.first && !vague) { record(me.topic, me.kind, true, me.topic.notes && item); me.good++; }
+  setMark(me.steps[me.i], vague && me.first ? 'unsure' : me.first ? 'right' : 'wrong'); me.last = me.kind === 'play' && Apolo.mic.on ? Apolo.now() : 0; me.i++; say(() => w().right); ask();
+}
+function miss(heard, silent) {
+  const me = run; if (me.over || me.i >= me.items.length) return; const item = me.items[me.i], want = midisOf(item);
+  if (me.first) { record(me.topic, me.kind, false, me.topic.notes && item); me.first = false; }
+  if (me.kind === 'name') { setMark(me.steps[me.i], 'wrong'); say(() => w().notRight(saidOf(item))); me.wait = performance.now() + 1400; me.i++; me.timer = setTimeout(() => { if (run === me && !me.over) ask(); }, 1400); return; }
+  if (keys) keys.paint([...(me.shown ? want : []), ...me.held], heard.filter(m => !want.includes(m)));
+  if (silent) return say(() => w().silent(silent.map(nameOf).join(', ')));
+  heard = [...heard].sort((a, b) => a - b); say(() => want.length === 1 && (heard[0] - want[0]) % 12 === 0 ? w().octave(saidOf(item)) : w().played([...new Set(heard.map(nameOf))].join(' – '), saidOf(item)));
+}
+function reveal() {
+  const me = run; if (!me.items || me.i >= me.items.length) return;
+  if (me.first) { record(me.topic, me.kind, false, me.topic.notes && me.items[me.i]); me.first = false; }
+  me.shown = true; const q = me.items[me.i]; keys.paint(midisOf(q)); say(() => w().shown(saidOf(q)));
+}
+function endNotes() {
+  const me = run; Apolo.mic.stop(); $('l-meter').hidden = true; $('l-answers').replaceChildren(); if (keys) keys.paint(); say(() => w().done(me.good, me.items.length)); finished();
+  if (me.scale || me.fixed) tools(...today(), button(w().again, () => start(me.scale ? 'scale' : me.kind, me.given)), button(me.scale ? w().ex.scale : w().more, () => start(me.scale ? 'scale' : me.kind), 'main')); else tools(...today(), button(w().more, () => start(me.kind), 'main'));
+}
+
+// ---------- a scale in tempo ----------
+let pace = store.get('pace', 80);
+function readyTempo() { const me = run; me.items = pickNotes(me.topic); drawRow(); showKeys(m => tapTempo(m)); say(() => w().tempoHow); tempoTools(button(w().begin, playTempo, 'main')); }
+function tempoTools(...first) {
+  const me = run, speed = el('label', '', w().bpm + ' '), pick = el('select'); for (const b of [50, 60, 72, 80, 92, 104, 120, 144, 168]) { const o = el('option', '', '♩ = ' + b); o.value = b; pick.append(o); } pick.value = pace; pick.onchange = () => { pace = +pick.value; store.set('pace', pace); }; speed.append(pick);
+  const redo = () => start('tempo', me.given); tools(...first, speed, chooseInput(redo), chooseHand(redo));
+}
+/** A key on the screen counts as a perfectly clear strike. */
+function tapTempo(m) { const me = run; if (!me || !me.strikes || input !== 'screen') return; const strength = new Float32Array(128); strength[m] = 1; me.strikes.push({ notes: [{ midi: m, s: 1 }], strength, at: Apolo.now(), time: Apolo.now() }); }
+async function playTempo() {
+  const old = run; halt(); const me = run = { ...old, over: false, strikes: [] }, unit = 60 / pace, count = 4, total = me.items.length; drawRow(); tools(); $('l-answers').replaceChildren();
+  const lamp = el('div', 'lamps'); for (let i = 0; i < 4; i++) lamp.append(el('i')); $('l-answers').append(lamp);
+  if (input === 'mic' && !await openMic(ev => me.strikes.push(ev))) { if (run === me) tempoTools(button(w().begin, playTempo, 'main')); return; }
+  await Apolo.sound(); say(() => w().ready);
+  me.beat = await Apolo.beat({ seconds: unit, lead: .5, strong: i => i % 4 === 0, sound: i => i < count || phones && i < count + total, onBeat: i => {
+    if (run !== me || me.over) return; [...lamp.children].forEach((d, k) => d.classList.toggle('lit', k === i % 4)); if (i === count) say(() => w().go);
+    me.steps.forEach((s, k) => { s.mark.className = 'mark' + (k === i - count ? ' next' : ''); s.mark.textContent = k === i - count ? '▾' : ''; });
+  } });
+  if (run !== me || me.over) { me.beat.stop(); return; }
+  me.zero = me.beat.t0 + count * unit; me.timer = setTimeout(() => { if (run === me && !me.over) endTempo(unit); }, (me.zero + total * unit + .45 - Apolo.now()) * 1000);
+}
+function endTempo(unit) {
+  const me = run; me.beat.stop(); Apolo.mic.flush(); Apolo.mic.stop(); $('l-meter').hidden = true; $('l-answers').replaceChildren(); me.steps.forEach(s => setMark(s, null));
+  const strikes = me.strikes.filter(e => e.at > me.zero - unit * .5); me.strikes = null; tempoTools(button(w().again, playTempo, 'main'), ...today()); if (!strikes.length) return say(() => w().nothing);
+  const { marks } = ApoloListen.align(strikes, me.items.map(q => { const m = midisOf(q); m.octaves = m.length > 1; return m; }), true), late = marks.map((m, i) => m.event < 0 ? null : strikes[m.event].at - me.zero - i * unit), known = late.filter(x => x !== null).sort((a, b) => a - b);
+  // the device adds a steady delay, so timing is measured from the middle of all the gaps
+  const shift = Math.max(-.12, Math.min(.35, known[known.length >> 1] || 0)), slack = Math.max(.08, Math.min(.16, unit * .2)), n = { right: 0, off: 0, bad: 0, unsure: 0 };
+  marks.forEach((m, i) => {
+    const s = me.steps[i], gap = late[i] === null ? 0 : late[i] - shift;
+    if (m.status === 'wrong' || m.status === 'missed') { n.bad++; setMark(s, m.status); } else if (Math.abs(gap) > slack) { n.off++; setMark(s, 'wrong', gap < 0 ? 'early' : 'late'); } else if (m.status === 'unsure') { n.unsure++; setMark(s, 'unsure'); return; } else { n.right++; setMark(s, 'right'); }
+    record(me.topic, 'play', s.state === 'right');
+  });
+  say(() => w().tempo(n)); finished();
+}
+
+// ---------- questions ----------
+const makeInterval = () => { let a, b; do { a = choose([...'cdefgab']) + 4; const v = choose(S.INTERVALS); b = S.above(a, v.size, v.semis); if (b) return [a, b, v]; } while (true); };
+/** Eight made-up questions for the scales course. Text answers are [English, Portuguese]; `tune` is what is heard. */
+function makeQuestions(l, kind) {
+  const out = [], seen = new Set();
+  while (out.length < 8) {
+    if (kind === 'sign') {
+      const c = choose(S.CIRCLE), small = Math.random() < .4, of = small ? 'minor' : 'major', id = c.major + of; if (seen.has(id)) continue; seen.add(id); const i = S.CIRCLE.indexOf(c);
+      const other = shuffle([1, 2, 3, 9, 10, 11]).slice(0, 3).map(d => S.CIRCLE[(i + d) % 12]); out.push({ dim: 'name', q: inBoth((t, p) => t.whichKey(S.KINDS[of].name[p].replace('natural ', '').replace(' natural', ''))), fig: [{ r: 'x:w' }], keySig: vexKey(c.major), time: '4/4', a: [c, ...other].map(x => inBoth(() => cap(keyName(x[of], of)))) }); continue;
+    }
+    if (kind === 'degree') {
+      const mode = choose(['major', 'major', 'harmonic']), n = S.tonic(rnd(12), mode), all = C.inScale(n, mode), c = all[1 + rnd(6)], id = n + mode + c.degree; if (seen.has(id)) continue; seen.add(id);
+      out.push({ dim: 'name', q: inBoth(t => t.whichDegree(c.roman, scaleName(n, mode))), a: [c, ...shuffle(all.filter(x => x !== c)).slice(0, 3)].map(x => inBoth(() => cap(chordName(x.root, x.type)))) }); continue;
+    }
+    if (l.chords) {
+      const type = choose(kind === 'ear' ? l.among : l.chords), n = C.root(rnd(12), type), inv = l.inversions ? rnd(3) : 0, h = kind === 'ear' || Math.random() < .6 ? 'r' : 'l', keys = C.build(n, type, inv, h), id = n + type + inv; if (seen.has(id)) continue; seen.add(id);
+      if (kind === 'ear') { out.push({ dim: 'name', q: inBoth(t => t.whichHeard), tune: [{ r: row(keys) + ` x:q ${stack(keys)}:h` }], time: keys.length + 3 + '/4', a: [type, ...shuffle(l.among.filter(x => x !== type)).slice(0, 3)].map(x => C.TYPES[x].name.map(cap)) }); continue; }
+      const fig = [{ [h]: stack(keys) + ':w' }];
+      if (l.inversions) out.push({ dim: 'name', q: inBoth(t => t.whichPosition), fig, time: '4/4', a: [inv, ...[0, 1, 2].filter(x => x !== inv)].map(x => inBoth(t => t.positions[x])) });
+      else { const like = Object.keys(C.TYPES).filter(x => x !== type && C.TYPES[x].semis.length === keys.length && l.id !== 'c-triads' || l.id === 'c-triads' && x !== type && ['maj', 'min'].includes(x)), o = shuffle(like).slice(0, 2).map(x => [n, x]), r2 = C.root((key(n + 4).midi + choose([2, 5, 7, 9])) % 12, type); out.push({ dim: 'name', q: inBoth(t => t.whichChord), fig, time: '4/4', a: [[n, type], ...o, [r2, type]].map(([a, b]) => inBoth(() => `${cap(chordName(a, b))} (${chordSign(a, b)})`)) }); }
+      continue;
+    }
+    if (l.intervals) {
+      const [a, b, v] = makeInterval(), near = S.INTERVALS.filter(i => i !== v && Math.abs(i.semis - v.semis) <= 3), id = a + b; if (seen.has(id)) continue; seen.add(id);
+      const fig = [{ r: row([a, b]) }]; out.push({ dim: 'name', q: kind === 'ear' ? [W.en.whichHeard, W.pt.whichHeard] : [W.en.whichInterval, W.pt.whichInterval], ...(kind === 'ear' ? { tune: fig } : { fig }), a: [v.name, ...shuffle(near).slice(0, 3).map(i => i.name)] }); continue;
+    }
+    const k = choose(kind === 'ear' ? l.among : l.kinds), pc = Math.floor(Math.random() * 12), name = S.tonic(pc, k), { up, down } = S.build(name, k), full = [{ r: row(up) }];
+    if (kind === 'ear') { out.push({ dim: 'name', q: [W.en.whichHeard, W.pt.whichHeard], tune: S.KINDS[k].down ? [...full, { r: row(down) }] : full, a: [k, ...shuffle(l.among.filter(o => o !== k)).slice(0, 3)].map(o => S.KINDS[o].long) }); continue; }
+    const i = (Math.random() < .5 ? choose(S.KINDS[k].mark) : 2 + Math.floor(Math.random() * 6)) - 1, id = name + k + i; if (seen.has(id)) continue; seen.add(id);
+    const n = up[i], m = key(n), signs = m.sign === '##' ? ['', '#'] : m.sign === 'bb' ? ['', 'b'] : ['', '#', 'b'].filter(x => x !== m.sign), said = lang => { const was = Apolo.lang; Apolo.lang = lang; const t = W[lang].whichMissing(scaleName(name, k)); Apolo.lang = was; return t; };
+    out.push({ dim: 'name', q: [said('en'), said('pt')], fig: [{ r: up.map((x, j) => (j === i ? 'x' : x) + ':q').join(' ') }], full, names: [n, ...signs.map(x => m.letter + x + m.octave)] });
+  }
+  return out;
+}
+function startQuestions() {
+  const me = run, l = me.topic, quiz = (l.quiz || []).map(q => ({ ...q, dim: 'quiz' })), look = (l.look || []).map(q => ({ ...q, dim: 'name' }));
+  const noteQs = () => pickNotes(l).slice(0, 3).map(n => { const q = n.slice(2), others = shuffle([...'cdefgab'].map(x => x + '4').filter(x => spell(x) !== spell(q)).concat(/^[a-g][#b]\d$/.test(q) ? [q[0] + '4'] : [])).slice(0, 2); return { dim: 'name', item: n, q: [W.en.which, W.pt.which], fig: [n[0] === 't' ? { r: q + ':q' } : { l: q + ':q' }], names: [q, ...others] }; });
+  me.items = ['see', 'ear', 'missing', 'sign', 'chord', 'degree'].includes(me.kind) ? makeQuestions(l, me.kind) : me.kind === 'quiz' ? shuffle(quiz) : me.kind === 'look' ? shuffle(look) : [...(l.look ? shuffle(look).slice(0, 3) : l.notes ? noteQs() : l.paths ? [] : makeQuestions(l, exOf(l).find(e => e[1] === 'name' && e[0] !== 'ear')[0]).slice(0, 3)), ...shuffle(quiz)].slice(0, 6);
+  tools(); question();
+}
+function question() {
+  const me = run, q = me.items[me.i], box = $('l-sheet');
+  if (!q) { box.textContent = ''; $('l-answers').replaceChildren(); drawMap(); say(() => me.kind === 'check' ? w().checked(me.good, me.items.length) : w().done(me.good, me.items.length)); finished(); tools(...today(), button(w().more, () => start(me.kind), 'main')); return; }
+  box.textContent = ''; box.className = q.fig ? '' : 'plain';
+  const draw = fig => { box.textContent = ''; box.className = q.fig && (q.keySig || q.time) ? 'narrow' : ''; return Apolo.staff(box, fig, { time: q.time || '8/4', showTime: false, barWidth: 300, keySig: q.keySig }); };
+  if (tone) tone.stop();
+  if (q.tune) {
+    const steps = draw(q.tune), b = button(w().hear, () => listen(steps, b), 'main'); box.textContent = ''; box.className = 'plain'; box.append(b); listen(steps, b);
+  } else if (q.fig) draw(q.fig); else box.append(el('p', 'ask', tx(q.q)));
+  say(() => q.fig || q.tune ? tx(q.q) : `${me.i + 1} / ${me.items.length}`);
+  const list = q.names ? q.names.map(n => [spell(n), spell(n)]) : q.a;
+  const made = shuffle(list.map((a, i) => ({ a, ok: i === 0 }))).map(o => { const b = button(tx(o.a), () => {
+    if (me.locked) return; me.locked = true; record(me.topic, q.dim, o.ok, q.item); if (o.ok) me.good++; if (q.tune || q.full) draw(q.tune || q.full);
+    b.classList.add(o.ok ? 'good' : 'bad'); b.prepend(o.ok ? '✓ ' : '✕ '); if (!o.ok) { const g = made.find(m => m.ok); g.b.classList.add('good'); g.b.prepend('✓ '); }
+    say(() => o.ok ? w().right : w().notRight(tx(list[0])));
+    me.timer = setTimeout(() => { if (run !== me || me.over) return; me.locked = false; me.i++; question(); }, o.ok ? 800 : 2200);
+  }); return { b, ok: o.ok }; });
+  $('l-answers').replaceChildren(...made.map(m => m.b));
+}
+
+// ---------- rhythm ----------
+const spellRhythm = bar => ({ r: bar.split(' ').map(x => x.includes(':') ? x : 'b4:' + x).join(' ') });
+function newRhythm() {
+  const all = run.topic.rhythms, old = run.topic.lastRhythm; let i; do { i = Math.floor(Math.random() * all.length); } while (all.length > 1 && i === old);
+  run.topic.lastRhythm = i; run.pattern = all[i]; readyRhythm();
+}
+function drawRhythm() { const box = $('l-sheet'); box.textContent = ''; box.className = ''; run.steps = Apolo.staff(box, run.pattern.slice(1).map(spellRhythm), { time: run.pattern[0] }) || []; addMarks(box); }
+function readyRhythm() {
+  const me = run; me.playing = false; drawRhythm(); $('l-answers').replaceChildren(); say(() => w().rhythmHow);
+  rhythmTools(button(w().begin, playRhythm, 'main'));
+}
+function rhythmTools(...first) {
+  const me = run, speed = el('label', '', w().bpm + ' '), pick = el('select'); for (const b of [50, 60, 72, 88]) { const o = el('option', '', '♩ = ' + b); o.value = b; pick.append(o); } pick.value = bpm; pick.onchange = () => { bpm = +pick.value; store.set('bpm', bpm); }; speed.append(pick);
+  const hear = button(w().hear, () => listenRhythm(hear));
+  tools(...first, hear, button(w().other, () => { halt(); start('rhythm'); }), speed, chooseInput(() => { if (run === me) { halt(); const p = me.pattern; run = { ...me, over: false, pattern: p }; readyRhythm(); } }));
+}
+function listenRhythm(b) { if (!run.playing) listen(run.steps, b); }
+async function playRhythm() {
+  const old = run; halt(); const me = run = { kind: 'rhythm', topic: old.topic, pattern: old.pattern, over: false, playing: true, hits: [] }; drawRhythm();
+  const [num, den] = me.pattern[0].split('/').map(Number), unit = 60 / bpm * 4 / den, quarter = 60 / bpm, strong = i => i % num === 0 || den === 8 && i % 3 === 0, count = num === 2 ? 4 : num;
+  tools(); $('l-answers').replaceChildren();
+  const lamp = el('div', 'lamps'); for (let i = 0; i < num; i++) lamp.append(el('i')); $('l-answers').append(lamp);
+  if (input === 'mic') { if (!await openMic(ev => me.hits.push(ev.at))) { if (run === me) rhythmTools(button(w().begin, playRhythm, 'main')); return; } }
+  else { const pad = el('button', 'pad', w().tap); pad.onpointerdown = e => { e.preventDefault(); me.hits.push(Apolo.now()); }; pad.onkeydown = e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); me.hits.push(Apolo.now()); } }; $('l-answers').append(pad); pad.focus(); }
+  await Apolo.audio(); say(() => w().ready);
+  const total = me.steps.beats * den / 4;
+  me.beat = await Apolo.beat({ seconds: unit, lead: .5, strong, sound: i => i < count || phones && i < count + total, onBeat: i => {
+    if (run !== me || me.over) return;
+    [...lamp.children].forEach((d, k) => d.classList.toggle('lit', k === i % num));
+    if (i === count) say(() => w().go);
+    const at = (i - count) * 4 / den; me.steps.forEach(s => { if (i >= count && !s.state && s.at <= at + 1e-6 && s.at > at - 4 / den) { s.mark.className = 'mark next'; s.mark.textContent = '▾'; me.steps.forEach(q => { if (q !== s) { q.mark.textContent = ''; } }); } });
+  } });
+  if (run !== me || me.over) { me.beat.stop(); return; }
+  me.zero = me.beat.t0 + count * unit;
+  me.timer = setTimeout(() => { if (run === me && !me.over) endRhythm(quarter); }, (me.zero + total * unit + .45 - Apolo.now()) * 1000);
+}
+/** Compare strikes with the written rhythm. A steady delay comes from the device and the room, so the best single shift is taken out first. */
+function judgeRhythm(want, hits, quarter) {
+  const cost = s => want.reduce((a, t) => a + Math.min(.25, ...hits.map(h => Math.abs(h - s - t))), 0);
+  let shift = 0, best = Infinity; for (let s = -.12; s <= .32; s += .01) { const c = cost(s) + Math.abs(s - .05) * .02; if (c < best - 1e-9) { best = c; shift = s; } }
+  const gap = Math.min(...want.slice(1).map((t, i) => t - want[i]), 1), reach = Math.min(.3, gap * .48), good = Math.max(.075, Math.min(.13, quarter * .13)), used = new Set();
+  const marks = want.map(t => { let k = -1; hits.forEach((h, i) => { if (!used.has(i) && Math.abs(h - shift - t) <= reach && (k < 0 || Math.abs(h - shift - t) < Math.abs(hits[k] - shift - t))) k = i; }); if (k < 0) return { state: 'missed' }; used.add(k); const d = hits[k] - shift - t; return Math.abs(d) <= good ? { state: 'right', d } : { state: 'wrong', sign: d < 0 ? 'early' : 'late', d }; });
+  return { marks, extra: hits.length - used.size, shift };
+}
+function endRhythm(quarter) {
+  const me = run; me.beat.stop(); Apolo.mic.flush(); Apolo.mic.stop(); $('l-meter').hidden = true; me.playing = false; $('l-answers').replaceChildren();
+  const want = me.steps.map(s => me.zero + s.at * quarter), end = want.at(-1) + quarter, inside = me.hits.filter(h => h > me.zero - quarter * .45 && h < end + .3);
+  // A second onset much sooner than the rhythm's shortest note is the same strike heard twice, such as after a gap in the sound.
+  const echo = Math.min(...want.slice(1).map((t, i) => t - want[i]), 1) * .48, hits = inside.filter((h, i) => !i || h - inside[i - 1] > echo);
+  me.steps.forEach(s => setMark(s, null));
+  rhythmTools(button(w().again, playRhythm, 'main'));
+  if (!hits.length) return say(() => w().nothing);
+  const r = judgeRhythm(want, hits, quarter), n = { right: 0, wrong: 0, missed: 0, extra: r.extra };
+  r.marks.forEach((m, i) => { n[m.state]++; setMark(me.steps[i], m.state, m.sign); });
+  record(me.topic, 'play', n.right === want.length && !n.extra); say(() => w().rhythm(n)); me.items = [1]; finished();
+}
+
+// ---------- metronome ----------
+let metro = null, phones = store.get('phones', false), metroBpm = store.get('metro', 72), metroBeats = store.get('metroBeats', 4);
+function stopMetro() { if (metro) { metro.stop(); metro = null; } $('m-go').textContent = w().start; $('m-lamps').querySelectorAll('i').forEach(i => i.classList.remove('lit')); }
+async function goMetro() {
+  if (metro) stopMetro();
+  const me = metro = { stop() {} }; $('m-go').textContent = w().quiet;
+  const b = await Apolo.beat({ seconds: 60 / metroBpm, strong: i => i % metroBeats === 0, sound: () => !Apolo.mic.on || phones, onBeat: i => [...$('m-lamps').children].forEach((d, k) => d.classList.toggle('lit', k === i % metroBeats)) });
+  if (metro !== me) b.stop(); else metro = b;
+}
+function drawMetro() {
+  $('m-bpm').textContent = '♩ = ' + metroBpm; $('m-beats').value = metroBeats; $('m-phones').checked = phones; $('m-lamps').replaceChildren(...Array.from({ length: metroBeats }, () => el('i'))); $('m-go').textContent = metro ? w().quiet : w().start;
+}
+const setBpm = v => { metroBpm = Math.max(40, Math.min(208, v)); store.set('metro', metroBpm); drawMetro(); if (metro) goMetro(); };
+$('m-go').onclick = () => metro ? stopMetro() : goMetro();
+$('m-slow').onclick = () => setBpm(metroBpm - 4); $('m-fast').onclick = () => setBpm(metroBpm + 4);
+$('m-beats').onchange = () => { metroBeats = +$('m-beats').value; store.set('metroBeats', metroBeats); drawMetro(); if (metro) goMetro(); };
+$('m-phones').onchange = () => { phones = $('m-phones').checked; store.set('phones', phones); };
+
+// ---------- backup ----------
+let backupNote = null; const tell = f => { backupNote = f; $('b-status').textContent = f ? f() : ''; };
+$('b-save').onclick = async () => {
+  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  try { await Apolo.saveFile(`apollo-${day}.json`, JSON.stringify({ apoloBackup: 1, cents: Apolo.cents, learn: progress, log, practice: Apolo.practiceBackup.save() })); tell(() => w().saved); } catch { tell(() => w().notSaved); }
+};
+$('b-load').onclick = () => $('b-file').click();
+$('b-file').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text()); if (d.apoloBackup !== 1 || !d.learn) throw 0;
+    const bits = a => Array.isArray(a) ? a.filter(x => x === 0 || x === 1).slice(-40) : [];
+    for (const l of ALL) { const a = d.learn[l.id], b = of(l.id); if (!a || typeof a !== 'object' || (b.when || 0) > (a.when || 0)) continue; const miss = {}; for (const n of l.notes || []) if (a.miss && Number.isFinite(a.miss[n])) miss[n] = a.miss[n]; progress[l.id] = { choice: a.choice in w().choices ? a.choice : b.choice, name: bits(a.name), play: bits(a.play), quiz: bits(a.quiz), miss, when: a.when || 0 }; }
+    if (d.log && typeof d.log === 'object') for (const [k, v] of Object.entries(d.log)) if (/^\d{4}-\d\d-\d\d$/.test(k) && Array.isArray(v) && v.every(Number.isFinite) && (!log[k] || v[0] > log[k][0])) log[k] = v.slice(0, 2); store.set('log', log);
+    saveProgress(); if (Number.isFinite(d.cents) && !Apolo.cents) { Apolo.cents = d.cents; store.set('cents', d.cents); }
+    if (d.practice) Apolo.practiceBackup.load(d.practice); if (!$('learn').hidden) show(); if (!$('today').hidden) drawToday(); tell(() => w().loaded);
+  } catch { tell(() => w().badBackup); }
+};
+
+// ---------- today ----------
+let plan = store.get('plan', null);
+const courseOf = l => Object.keys(COURSES).find(c => COURSES[c].includes(l)), findTopic = id => ALL.find(l => l.id === id), tries = l => dimsOf(l).reduce((a, d) => a + of(l.id)[d].length, 0);
+/** The exercise that trains this topic's weakest skill. */
+const weakest = l => { const d = dimsOf(l).reduce((a, b) => share(l, b) < share(l, a) ? b : a); return exOf(l).find(e => e[1] === d)[0]; };
+function makePlan(turn = 0) {
+  const now = Date.now(), DAY = 864e5, tasks = [], begun = ALL.filter(l => tries(l) && of(l.id).choice !== 'later');
+  // Reviews: what was worked on before today. Reliable topics come back after four days, the others the next day; the longest overdue and the weakest first.
+  const due = begun.filter(l => dayOf(of(l.id).when || 0) !== dayOf()).map(l => { const solid = dimsOf(l).every(d => mastered(l, d)) || of(l.id).choice === 'known', age = (now - (of(l.id).when || 0)) / DAY; return { l, late: age / (solid ? 4 : 1), weak: 1 - level(l) }; }).filter(x => x.late >= .5).sort((a, b) => b.late * .3 + b.weak - a.late * .3 - a.weak);
+  for (let i = 0; i < Math.min(2, due.length); i++) { const { l, weak } = due[(i + turn * 2) % due.length]; if (!tasks.some(t => t.id === l.id)) tasks.push({ t: 'review', id: l.id, ex: weakest(l), why: weak > .4 ? 'weak' : 'review' }); }
+  // The next lesson: reading first; scales open after three reading topics and chords after three scale topics.
+  const past = c => COURSES[c].filter(l => tries(l) >= 8 || of(l.id).choice === 'known').length, open = ['learn', past('learn') >= 3 && 'scales', past('scales') >= 3 && 'chords'].filter(Boolean).filter(c => nextTopic(COURSES[c]));
+  if (open.length) { const l = nextTopic(COURSES[open[(new Date().getDate() + turn) % open.length]]); if (!tasks.some(t => t.id === l.id)) tasks.push({ t: 'fresh', id: l.id, why: 'fresh' }); }
+  // A scale a day, going round the circle of fifths, in the kinds already met.
+  const met = COURSES.scales.filter(l => l.kinds && l.id !== 's-all' && (tries(l) || of(l.id).choice === 'known')).flatMap(l => l.kinds), kinds = met.length ? met : ['major'], n = Math.floor(now / DAY) + turn, kind = kinds[n % kinds.length], reach = met.length ? 12 : 3;
+  tasks.push({ t: 'scale', kind, name: S.tonic(n * 7 % 12 * (reach === 12) || [0, 7, 5][n % 3], kind), why: 'scale' });
+  const p = Apolo.practiceInfo(); if (p) tasks.push(p.bar ? { t: 'bars', piece: p.piece, bar: p.bar, why: 'bars' } : { t: 'piece', piece: p.piece, why: 'piece' });
+  plan = { day: dayOf(), turn, tasks }; store.set('plan', plan);
+}
+const taskName = k => k.t === 'scale' ? w().task.scale(scaleName(k.name, k.kind)) : k.t === 'bars' ? w().task.bars(k.piece, k.bar) : k.t === 'piece' ? w().task.piece(k.piece) : w().task[k.t](tx(findTopic(k.id).title));
+function openTask(k) {
+  if (k.t === 'bars' || k.t === 'piece') { view('practice'); Apolo.openPiece(k.piece, k.bar); return; }
+  const l = k.t === 'scale' ? COURSES.scales.find(x => x.kinds && x.kinds.includes(k.kind)) : findTopic(k.id); store.set('topic.' + courseOf(l), l.id); view(courseOf(l));
+  if (k.t === 'scale') { const pc = key(k.name + 4).midi % 12; Object.assign(look, { pc, kind: k.kind, vs: S.KINDS[k.kind].vs }); start('scale', { name: k.name, kind: k.kind }); } else if (k.t === 'review') start(k.ex); else scrollTo(0, 0);
+}
+const settle = test => { if (!plan || plan.day !== dayOf()) return; const k = plan.tasks.find(x => !x.done && test(x)); if (k) { k.done = 1; store.set('plan', plan); } };
+/** Called when an exercise ends: tick it off the plan. */
+function finished() { const me = run; settle(k => me.scale && me.given ? k.t === 'scale' && k.kind === me.given.kind && k.name === me.given.name : false); settle(k => (k.t === 'review' || k.t === 'fresh') && k.id === me.topic.id); }
+const today = () => plan && plan.day === dayOf() ? [button(w().toToday, () => view('today'))] : [];
+Apolo.onPiece = (piece, bars, right, all) => { logDay(true, right, all); settle(k => k.piece === piece && (k.t === 'piece' || bars.includes(k.bar))); };
+function drawToday() {
+  if (!plan || plan.day !== dayOf() || plan.tasks.some(k => k.id && !findTopic(k.id))) makePlan();
+  const known = plan.tasks.some(k => k.piece), p = Apolo.practiceInfo(); if (!known && p) { const { turn } = plan, done = plan.tasks; makePlan(turn); for (const k of plan.tasks) if (done.some(d => d.done && d.t === k.t && d.id === k.id)) k.done = 1; store.set('plan', plan); }
+  const list = $('t-list'); list.replaceChildren(...plan.tasks.map(k => {
+    const li = el('li', k.done ? 'done' : ''), text = el('div'), tick = el('span', 'tick', k.done ? '✓' : ''); if (k.done) { tick.setAttribute('role', 'img'); tick.setAttribute('aria-label', w().doneMark); } else tick.setAttribute('aria-hidden', 'true');
+    text.append(el('strong', '', taskName(k)), el('span', '', w().why[k.why])); const b = button(k.done ? w().again : w().go, () => openTask(k), k.done || plan.tasks.find(x => !x.done) !== k ? '' : 'main'); b.setAttribute('aria-label', `${b.textContent}: ${taskName(k)}`); li.append(tick, text, b); return li;
+  }));
+  $('t-hint').textContent = plan.tasks.every(k => k.done) ? w().planDone : w().planHint;
+  // four weeks of practice, one bar a day
+  const days = Array.from({ length: 28 }, (_, i) => { const at = new Date(); at.setHours(12, 0, 0, 0); at.setDate(at.getDate() - 27 + i); return { at, n: (log[dayOf(+at)] || [0, 0])[0], right: (log[dayOf(+at)] || [0, 0])[1] }; }), top = Math.max(20, ...days.map(d => d.n)), pct = (a, b) => Math.round(100 * a / Math.max(1, b)), said = d => d.at.toLocaleDateString(Apolo.lang === 'pt' ? 'pt-BR' : 'en-GB', { day: 'numeric', month: 'short' }), n = days.reduce((a, d) => a + d.n, 0), right = days.reduce((a, d) => a + d.right, 0);
+  $('t-past').textContent = w().pastText(days.filter(d => d.n).length, n, pct(right, n)); $('t-chart').hidden = !n; const bars = $('t-bars'); bars.setAttribute('aria-label', w().bars);
+  bars.replaceChildren(...days.map(d => { const b = el('span', d.n ? '' : 'none'), i = el('i'); i.style.height = d.n / top * 100 + '%'; b.append(i); b.setAttribute('role', 'img'); b.tabIndex = d.n ? 0 : -1; b.setAttribute('aria-label', w().dayBar(said(d), d.n, pct(d.right, d.n))); const tellDay = () => { $('t-day').textContent = w().dayBar(said(d), d.n, pct(d.right, d.n)); }; b.onpointerenter = b.onfocus = b.onclick = tellDay; return b; }));
+  $('t-from').textContent = said(days[0]); $('t-to').textContent = w().today; $('t-top').textContent = top; $('t-day').textContent = w().bars;
+  $('t-where').replaceChildren(...Object.entries(COURSES).map(([c, ls]) => { const ok = ls.filter(l => of(l.id).choice === 'known' || dimsOf(l).every(d => mastered(l, d))).length, d = el('div'), m = el('div', 'meter'), f = el('i'); f.style.width = ls.reduce((a, l) => a + (of(l.id).choice === 'known' ? 1 : level(l)), 0) / ls.length * 100 + '%'; m.append(f); d.append(el('strong', '', w().courses[c]), m, el('span', '', w().reliable(ok, ls.length))); return d; }));
+}
+$('t-new').onclick = () => { makePlan((plan ? plan.turn : 0) + 1); drawToday(); };
+
+// ---------- offline ----------
+// Only on its own site: inside another page (a preview, for example) the browser may not allow it.
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let saved = false, installer = null;
+function drawOffline() { $('off-text').textContent = (saved ? w().offReady : w().offSaving) + (navigator.standalone === false ? ' ' + w().offIos : ''); $('install').hidden = !installer; }
+if ('serviceWorker' in navigator && isSecureContext && top === self) navigator.serviceWorker.register('sw.js').then(async () => { $('offline').hidden = false; drawOffline(); await navigator.serviceWorker.ready; saved = true; drawOffline(); }).catch(() => {});
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!installed) { installer = e; drawOffline(); } });
+$('install').onclick = async () => { const p = installer; installer = null; drawOffline(); await p.prompt(); };
+
+// ---------- page ----------
+const VIEWS = ['today', 'learn', 'scales', 'chords', 'practice'];
+function view(v) {
+  if (!VIEWS.includes(v)) v = 'today';
+  halt(); Apolo.leave.practice(); for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); $('v-' + v).scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('practice').hidden = $('pieces').hidden = v !== 'practice'; $('today').hidden = v !== 'today'; $('learn').hidden = !(v in COURSES); store.set('view', v);
+  if (v in COURSES) { course = v; LESSONS = COURSES[v]; topic = lastTopic(); show(); } else if (v === 'today') { run = null; drawToday(); } else dispatchEvent(new Event('apolo-practice'));
+}
+addEventListener('apolo-pieces', () => { if (!$('today').hidden) drawToday(); });
+for (const k of VIEWS) $('v-' + k).onclick = () => { view(k); scrollTo(0, 0); };
+$('en').onclick = () => Apolo.setLang('en'); $('pt').onclick = () => Apolo.setLang('pt');
+Apolo.langHooks.push(() => { document.querySelectorAll('[data-w]').forEach(e => e.textContent = w()[e.dataset.w]); document.querySelectorAll('[data-wl]').forEach(e => e.setAttribute('aria-label', w()[e.dataset.wl])); drawMetro(); if (backupNote) tell(backupNote); if (!$('learn').hidden) show(); if (!$('today').hidden) drawToday(); drawOffline(); });
+let lastWidth = 0;
+new ResizeObserver(() => { const x = $('l-sheet').clientWidth; if (!x || x === lastWidth) return; const was = lastWidth; lastWidth = x; if (was && !run) show(); else if (was && run && run.steps && run.items && ['name', 'play'].includes(run.kind)) { const keep = run.steps.map(s => s.state); drawRow(); run.steps.forEach((s, i) => keep[i] && setMark(s, keep[i])); } }).observe($('l-sheet'));
+Apolo.setLang(Apolo.lang); view(store.get('view', 'today'));
+window.ApoloRhythm = judgeRhythm;
+}

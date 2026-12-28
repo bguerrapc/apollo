@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apollo</title>
+<meta name="claude:search" content="Apollo, a music learning app for piano that listens through the microphone and checks what is played, in English and Portuguese. Today builds a daily plan and shows four weeks of progress. Learn teaches sheet music reading in nine topics. Scales covers intervals, key signatures with the circle of fifths, major, minor, harmonic and melodic scales and the modes, with fingerings, both hands and set tempo. Chords covers triads, inversions, sevenths, the chords of each scale and progressions. Practise reads sheet music from PDF files, scans and MusicXML, and marks each note right, wrong, missed, early or late, with repeats, trills and octave lines.">
+<link rel="stylesheet" href="fonts.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="theme-color" content="#7a1626">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1c1012);--ink:light-dark(#241013,#f8eeee);--soft:light-dark(#6d5559,#c9b3b6);--line:light-dark(#dccfd1,#4d3338);--felt:#7a1626;--btn:light-dark(#7a1626,#f0c4cb);--btnink:light-dark(#fff,#3b0a13);
+--right:#0b62a8;--wrong:#c73a00;--unsure:#6b3fa0;--missed:#5f5a5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1080px;margin:auto;padding:0 16px}
+header{background:var(--felt);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding-block:16px 0}header .wrap::after{content:"";width:100%;height:4px}
+h1{font:400 clamp(32px,6vw,46px)/1.05 "Libre Caslon Display",Georgia,serif;margin:0}
+h2{font:400 28px/1.15 "Libre Caslon Display",Georgia,serif;margin:0 0 8px}
+p{margin:0 0 12px;max-width:66ch}
+button{font:600 16px/1.2 inherit;font-family:inherit;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #e79aa6;outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.main{background:var(--btn);color:var(--btnink);border-color:transparent}
+.lang button,.views button{border-color:#ffffff55;color:#fff}.views{flex:1;display:flex;gap:4px}.views button{border-color:transparent;font-size:18px}.lang [aria-pressed=true],.views [aria-pressed=true]{background:#fff;color:var(--felt)}
+.pieces{display:flex;gap:4px;overflow-x:auto;width:100%;margin-top:8px}
+.pieces button{flex:none;border:0;border-radius:8px 8px 0 0;color:#fff}
+.pieces [aria-pressed=true]{background:#fff;color:var(--felt)}
+.sheet{background:#fff;color:#241013;border-bottom:1px solid var(--line)}
+#score{position:relative;padding:12px 0 4px}
+#score svg{display:block}
+#score .right *{fill:var(--right);stroke:var(--right)}#score .wrong *{fill:var(--wrong);stroke:var(--wrong)}
+#score .unsure *{fill:var(--unsure);stroke:var(--unsure)}#score .missed *{fill:#8d8788;stroke:#8d8788}
+.mark{position:absolute;transform:translateX(-50%);width:34px;min-height:36px;padding:0;border:0;border-radius:6px;font-size:20px;font-weight:700;color:var(--missed)}
+.mark.right{color:var(--right)}.mark.wrong{color:var(--wrong)}.mark.unsure{color:var(--unsure)}
+.mark.next{color:var(--felt)}.mark[data-off="1"]{text-decoration:line-through;text-decoration-thickness:3px;background:#f3e3e5}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:16px 8px}
+.take{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.take button{border:0;border-radius:0}.take [aria-pressed=true]{background:light-dark(#f3e3e5,#4a2229)}
+#status{min-height:3em;font-size:18px;margin:4px 0}
+#meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;max-width:280px;margin-bottom:12px}
+#meter i{display:block;height:100%;width:0;background:var(--btn)}
+#score.wide{overflow-x:auto}
+.strip{position:relative;min-width:760px;margin-bottom:4px}.strip canvas{display:block;width:100%}
+.ring{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid;pointer-events:none}
+.ring.right{border-color:var(--right)}.ring.wrong{border-color:var(--wrong)}.ring.unsure{border-color:var(--unsure)}.ring.missed{border-color:#8d8788;border-style:dashed}
+.veil{position:absolute;top:0;bottom:0;background:#ffffffc4;pointer-events:none}
+.mark.now{color:var(--felt)}.mark.dot{color:#9a7a80}
+.bar label{display:flex;align-items:center;gap:8px}.check{display:flex;gap:10px;align-items:center;min-height:44px}.check input,.bar .check input{width:22px;height:22px;min-height:0;padding:0;flex:none}.bar input,.bar select{font:16px Figtree,sans-serif;min-height:44px;width:72px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.bar select{width:auto}
+#fix{border:1px solid var(--line);border-radius:8px;padding:16px;margin:8px 0 16px}#fix div{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}#fix strong{min-width:5em}
+#note{color:var(--soft)}
+.keys{position:relative;height:104px;display:flex;border-top:5px solid var(--felt);margin-bottom:24px}
+.keys .white{flex:1;background:#fff;border:1px solid #bba9ac;border-top:0;border-radius:0 0 4px 4px;position:relative;display:flex;align-items:end;justify-content:center;font-size:13px;color:#6d5559;padding-bottom:4px}
+.keys button{min-height:0;min-width:0;border-radius:0;font-weight:400;padding:0}.keys .black{position:absolute;border:0;top:0;height:62%;background:#241013;border-radius:0 0 3px 3px;z-index:1}
+.keys .want{box-shadow:inset 0 -8px 0 #d995a1}.keys .heard{background:#0b62a8;color:#fff}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px 48px;padding-block:24px 48px;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--soft);font-size:14px}
+ul{padding-left:20px;margin:0}li{margin-bottom:8px}
+#score .now *,#l-sheet .now *,.fig .now *{fill:var(--right);stroke:var(--right)}
+#l-sheet{position:relative;padding:12px 0 4px;min-height:190px}#l-sheet svg,.fig svg{display:block}#l-sheet.wide{overflow-x:auto}#l-sheet.plain{display:grid;place-items:center}
+#l-sheet .right *{fill:var(--right);stroke:var(--right)}#l-sheet .wrong *{fill:var(--wrong);stroke:var(--wrong)}#l-sheet .missed *{fill:#8d8788;stroke:#8d8788}
+#l-answers:empty{display:none}@media(max-width:760px){.views{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none}.views{gap:2px}.views button{flex:1 0 auto;padding-inline:6px;font-size:15px}#pieces{order:4}}
+.credit{font-size:14px;color:var(--soft)}.credit a{color:inherit}
+.explorer{padding:8px 0 16px;border-bottom:1px solid var(--line)}.explorer h3{font:400 28px/1.2 "Libre Caslon Display",Georgia,serif;margin:16px 0 8px}.explorer .keys{margin:12px 0}
+.differs *{fill:#b4430a;stroke:#b4430a}.facts{display:grid;grid-template-columns:max-content 1fr;gap:4px 20px;margin:12px 0}.facts dt{font-weight:700}.facts dd{margin:0;white-space:pre-wrap}
+.mark .slip{position:absolute;left:0;right:0;top:-13px;line-height:1;font-size:20px;color:var(--wrong)}
+#bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin:12px 0}.tile{min-width:0;padding:4px 0;display:grid;gap:0;line-height:1.25;font-weight:400}.tile span{font-size:13px;color:var(--soft)}.tile b{font-size:15px}
+.tile.good b{color:light-dark(var(--right),#8cc4f5)}.tile.work b{color:light-dark(var(--wrong),#ffa37a)}.tile.on{outline:2px solid var(--btn)}
+#score.wide{padding-top:12px}.strip{margin-bottom:10px}.strip.xml{min-width:0;overflow:visible}
+.explorer>.page{border:0;padding:0}#t-new{margin-bottom:24px}.small{font-size:15px;color:var(--soft)}.big{font-size:40px;margin:24px 0 4px}
+#t-list{list-style:none;margin:16px 0;padding:0}#t-list li{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}#t-list strong{display:block;font-size:19px}#t-list div span{color:var(--soft);font-size:15px}
+.tick{width:28px;height:28px;border:2px solid var(--soft);border-radius:50%;text-align:center;line-height:24px;font-weight:700}.done .tick{background:var(--right);border-color:var(--right);color:#fff}.done strong{font-weight:400}
+#t-chart{display:grid;grid-template-columns:auto 1fr;gap:4px 8px}.axis{display:flex;flex-direction:column;justify-content:space-between;font-size:13px;color:var(--soft);text-align:right}#t-bars{height:120px;display:flex;gap:2px;border-bottom:1px solid var(--soft);border-top:1px dotted var(--line)}#t-bars span{flex:1;height:100%;display:flex;align-items:end;min-width:0}#t-bars i{display:block;width:100%;min-height:3px;background:var(--btn);border-radius:3px 3px 0 0}#t-bars .none i{display:none}#t-bars span:hover i,#t-bars span:focus i{filter:brightness(1.3)}.ends{grid-column:2;display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}#t-day{grid-column:2;margin:0}
+#t-where{grid-template-columns:1fr}
+.circle{position:relative;width:min(100%,400px);aspect-ratio:1;margin:auto}.circle button{position:absolute;transform:translate(-50%,-50%);width:17%;aspect-ratio:1;min-width:0;min-height:0;border-radius:50%;padding:0;display:grid;align-content:center;line-height:1.1}.circle strong{font-size:18px}.circle span{font-size:12px}.circle [aria-pressed=true]{background:var(--btn);color:#fff}.circle .mid{position:absolute;inset:0;margin:auto;width:fit-content;height:fit-content;font:400 44px/1 "Libre Caslon Display",Georgia,serif}
+.chords button{display:grid;line-height:1.2;padding-block:4px}.chords span{font-size:13px;color:var(--soft)}
+#l-sheet.narrow{max-width:420px}#l-sheet .unsure *{fill:var(--unsure);stroke:var(--unsure)}
+span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Caslon Display",Georgia,serif;text-align:center;margin:0}
+.map{position:relative;min-width:940px;height:232px}.staffline{position:absolute;left:0;right:0;height:1px;background:#8a7679}
+.topic{position:absolute;top:0;bottom:0;width:11%;transform:translateX(-50%);border:0;padding:0;border-radius:8px;color:#241013}
+.topic .head{position:absolute;left:50%;width:42px;height:28px;margin:-14px 0 0 -21px;border:3px solid #241013;border-radius:50%;transform:rotate(-18deg);background:linear-gradient(0deg,var(--felt) var(--full),#fff var(--full));color:#fff;font-size:15px;line-height:22px}
+.topic.on{background:#7a162614}.topic.on .head{border-color:var(--felt);box-shadow:0 0 0 4px #7a162633}.topic.later .head{border-style:dashed;opacity:.6}
+.topic .label{position:absolute;left:2px;right:2px;top:176px;font-size:14px;line-height:1.2}.topic .sug{position:absolute;left:0;right:0;top:4px;font-size:13px;font-weight:700;color:var(--felt)}
+.lessonhead{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;align-items:center;padding-top:24px}.lessonhead h2{font-size:34px;margin:0}
+.take{flex-wrap:wrap}
+.page{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:8px 40px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}.page p{font-size:18px}
+.fig{background:#fff;border-radius:8px;padding:4px 0}
+.skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px 32px;padding:16px 0 32px}.skills span{color:var(--soft);font-size:15px}
+.meter{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin:4px 0}.meter i{display:block;height:100%;background:var(--btn)}
+#l-answers{display:flex;flex-wrap:wrap;gap:8px;min-height:60px;margin:8px 0 16px}#l-answers button{min-width:64px;font-size:18px}#l-answers .good{background:var(--right);color:#fff}#l-answers .bad{background:var(--wrong);color:#fff}
+#l-answers .pad{width:100%;min-height:120px;background:light-dark(#f3e3e5,#4a2229);touch-action:manipulation;user-select:none}
+.lamps{display:flex;gap:10px;align-items:center}.lamps i{width:20px;height:20px;border-radius:50%;border:2px solid var(--soft)}.lamps .lit{background:var(--btn);border-color:var(--btn)}.lamps .lit:first-child{background:var(--wrong);border-color:var(--wrong)}
+#l-meter{max-width:280px;height:6px}#l-status{min-height:1.6em;font-size:20px;margin:8px 0}#l-title{padding-top:20px}
+.keys button.white{border-radius:0 0 4px 4px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Apollo</h1>
+  <nav class="views"><button id="v-today" data-w="today"></button><button id="v-learn" data-w="learn"></button><button id="v-scales" data-w="scales"></button><button id="v-chords" data-w="chords"></button><button id="v-practice" data-w="practice"></button></nav>
+  <div class="lang" role="group" aria-label="Language / Idioma"><button id="en" lang="en">English</button> <button id="pt" lang="pt-BR">Português</button></div>
+  <div class="pieces" id="pieces"></div><input id="file" type="file" accept=".pdf,.mxl,.xml,.musicxml,.json,application/pdf" multiple hidden>
+</div></header>
+<div id="today" hidden><main class="wrap">
+  <h2 class="big" data-w="planTitle"></h2><p id="t-hint"></p>
+  <ol id="t-list"></ol>
+  <button id="t-new" data-w="newPlan"></button>
+  <div class="cols">
+    <section><h2 data-w="past"></h2><p id="t-past"></p>
+      <div id="t-chart"><div class="axis"><span id="t-top"></span><span>0</span></div><div id="t-bars" role="group"></div><div class="ends"><span id="t-from"></span><span id="t-to"></span></div><p id="t-day" class="small" aria-live="polite"></p></div></section>
+    <section><h2 data-w="where"></h2><div class="skills" id="t-where"></div></section>
+  </div>
+</main></div>
+<div id="learn" hidden>
+  <div class="sheet"><div class="wrap"><div id="l-sheet"></div></div></div>
+  <main class="wrap">
+    <div id="l-lesson"></div>
+    <div id="l-run" hidden>
+      <h2 id="l-title"></h2>
+      <p id="l-status" role="status" aria-live="polite"></p>
+      <div id="l-answers"></div>
+      <div class="keys" id="l-keys" hidden></div>
+      <div class="meter" id="l-meter" aria-hidden="true"><i></i></div>
+      <div class="bar" id="l-tools"></div>
+    </div>
+  </main>
+</div>
+<div id="practice" hidden>
+<div class="sheet"><div class="wrap"><div id="score"></div></div></div>
+<main class="wrap">
+  <div class="bar" id="range" hidden>
+    <button id="back" data-l="back">‹</button>
+    <label><span data-t="from"></span><input id="from" type="number" inputmode="numeric" min="1"></label>
+    <label><span data-t="to"></span><input id="to" type="number" inputmode="numeric" min="1"></label>
+    <span id="of"></span>
+    <button id="ahead" data-l="ahead">›</button>
+    <label><span data-t="hands"></span><select id="hands"><option value="rl"></option><option value="r"></option><option value="l"></option></select></label>
+    <label><span data-t="speed"></span><select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select></label>
+    <label class="check" id="repbox" hidden><input type="checkbox" id="reps"> <span data-t="repeats"></span></label>
+  </div>
+  <div class="bar">
+    <button class="main" id="go"></button>
+    <button id="hear"></button>
+    <button id="loop" data-t="loop" aria-pressed="false"></button>
+    <button class="main" id="scan" hidden></button>
+    <button id="tune" data-t="tune"></button>
+    <button id="check" data-t="check" aria-pressed="false" hidden></button>
+    <button id="drop" data-t="drop" hidden></button>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+  <div id="meter" aria-hidden="true"><i></i></div>
+  <section id="fix" hidden></section>
+  <p id="note" hidden></p>
+  <div class="keys" id="keys" aria-hidden="true"></div>
+  <section id="map" hidden><h2 data-t="mapTitle"></h2><div class="bar" id="weak" hidden></div><div id="bars"></div><p data-t="mapHint"></p></section>
+  <div class="cols">
+    <section><h2 data-t="howTitle"></h2><ul id="how"></ul></section>
+    <section><h2 data-t="resTitle"></h2><p id="none" data-t="none"></p>
+      <table id="table" hidden><thead><tr id="heads"></tr></thead><tbody id="rows"></tbody></table>
+      <div class="bar" id="resBar" hidden><button id="clear" data-t="clear"></button></div></section>
+  </div>
+</main>
+</div>
+<footer class="wrap"><div class="cols">
+  <section><h2 data-w="metro"></h2>
+    <div class="bar"><button id="m-slow" data-wl="slower">−</button><strong id="m-bpm"></strong><button id="m-fast" data-wl="faster">+</button><button class="main" id="m-go"></button><div class="lamps" id="m-lamps" aria-hidden="true"></div></div>
+    <div class="bar"><label><span data-w="beats"></span><select id="m-beats"><option>2</option><option>3</option><option>4</option><option>6</option></select></label></div>
+    <label class="check"><input type="checkbox" id="m-phones"> <span data-w="phones"></span></label></section>
+  <section><h2 data-w="backup"></h2><p data-w="backupText"></p>
+    <div class="bar"><button id="b-save" data-w="save"></button><button id="b-load" data-w="load"></button><input id="b-file" type="file" accept=".json,application/json" hidden></div>
+    <p id="b-status" role="status"></p><div id="offline" hidden><h2 data-w="offline"></h2><p id="off-text"></p><button id="install" data-w="install" hidden></button></div></section>
+</div>
+<p class="credit">Piano: Salamander Grand Piano, Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>. Engraving of MusicXML: <a href="https://opensheetmusicdisplay.org" target="_blank" rel="noopener">OpenSheetMusicDisplay</a>, © 2019 PhonicScore, BSD 3-Clause. Reading of scans: homr model weights by the <a href="https://github.com/liebharc/homr" target="_blank" rel="noopener">homr contributors</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>.</p></footer>
+<script src="vexflow-bravura.js"></script>
+<script src="listen.js"></script>
+<script src="reader.js"></script>
+<script src="core.js"></script>
+<script src="lessons.js"></script>
+<script src="scales.js"></script>
+<script src="chords.js"></script>
+<script src="practice.js"></script>
+<script src="learn.js"></script>
+</body>
+</html>
