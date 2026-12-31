@@ -59,12 +59,8 @@ const t = () => T[Apolo.lang], isSheet = () => typeof current === 'object';
 const say = f => { message = f; $('status').textContent = f(); };
 
 // ---------- saved pieces ----------
-const db = {
-  open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open('apolo', 1); r.onupgradeneeded = () => r.result.createObjectStore('pieces', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
-  async run(kind, f) { const d = await this.open(); return new Promise((ok, no) => { const x = d.transaction('pieces', kind), r = f(x.objectStore('pieces')); x.oncomplete = () => ok(r.result); x.onerror = x.onabort = () => no(x.error); }); }
-};
+const db = Apolo.records('apolo', 'pieces');
 const save = s => db.run('readwrite', o => o.put({ id: s.id, name: s.name, bytes: s.bytes, reading: s.approx && !s.xml ? s.reading : null, edits: s.edits, from: s.from, to: s.to })).then(() => true, () => false);
-let pdfjs;
 const isPdf = bytes => String.fromCharCode(...new Uint8Array(bytes.slice(0, 1024))).includes('%PDF');
 // ---------- MusicXML: the notes come written in the file, and OpenSheetMusicDisplay engraves them ----------
 let engraver = null;
@@ -103,10 +99,7 @@ function drawXml(box) {
     st.x = xs.length ? xs.sort((a, b) => a - b)[xs.length >> 1] : 0; st.top = Math.max(0, Math.min(...tops, Infinity)); if (!Number.isFinite(st.top)) st.top = 0;
   }
 }
-async function openPdf(bytes) {
-  if (!pdfjs) { pdfjs = await import('./pdf.min.js'); pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', document.baseURI).href; }
-  return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false, verbosity: 0, fontExtraProperties: true }).promise;
-}
+const openPdf = Apolo.openPdf;
 function applyEdits(s) {
   // the reading is kept as it was; corrections are stored apart, by bar and note
   s.measures = s.reading.measures.map((m, i) => ({ ...m, notes: m.notes.map((n, k) => ({ ...n, key: i + ':' + k, midi: n.midi + (s.edits[i + ':' + k] || 0) })).filter(n => s.edits[n.key] !== 'x') }));
@@ -119,7 +112,7 @@ async function prepare(s) {
     s.approx = true; const r = await fetch(`reading-${s.bytes.byteLength}.json`).then(q => q.ok ? q.json() : null).catch(() => null);
     if (validReading(r) && !s.reading.own && (r.rev || 1) > (s.reading.rev || 1)) { s.reading = r; save(s); }
   }
-  else { const r = await ApoloReader.readPdf(s.doc, pdfjs.OPS); s.kind = r.kind; if (r.kind === 'music') s.reading = r; }
+  else { const r = await ApoloReader.readPdf(s.doc, Apolo.pdfOps); s.kind = r.kind; if (r.kind === 'music') s.reading = r; }
   if (s.reading) applyEdits(s);
   return s;
 }

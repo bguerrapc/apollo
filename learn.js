@@ -1,18 +1,18 @@
 'use strict';
-/* The Today, Learn, Scales and Chords views: daily plan, topic map, lessons, explorers, exercises and progress. */
+/* The Today, Learn, Scales, Chords and Styles views: daily plan, topic map, lessons, explorers, exercises and progress. */
 {
-const { $, el, store, nameOf, spell, key } = Apolo, S = window.ApoloScales, C = window.ApolloChords, COURSES = { learn: window.ApoloLessons, scales: S.lessons, chords: C.lessons }, ALL = Object.values(COURSES).flat();
+const { $, el, store, nameOf, spell, key } = Apolo, S = window.ApoloScales, C = window.ApolloChords, G = window.ApolloGenres, R = window.ApolloSources, COURSES = { learn: window.ApoloLessons, scales: S.lessons, chords: C.lessons, ...G.lessonsOf }, ALL = Object.values(COURSES).flat();
 let course = store.get('view', '') in COURSES ? store.get('view', '') : 'learn', LESSONS = COURSES[course];
 const W = {
   en: { map: 'Learning to read', next: 'Suggested next', choices: { learn: 'Learn', review: 'Review', known: 'I know this', later: 'Later' }, dims: { name: 'Recognise', quiz: 'Understand', play: 'Play' },
-    ex: { name: 'Name the notes', look: 'Recognise it', play: 'Play the notes', rhythm: 'Play the rhythm', quiz: 'Quick questions', missing: 'Find the missing note', see: 'Name the interval', ear: 'By ear', scale: 'Play a scale', tempo: 'Play in tempo', sign: 'Name the key', chord: 'Name the chord', degree: 'Find the chord' }, check: 'Check it in 6 questions', checkHint: 'You marked this as known. A short check is optional.',
+    ex: { name: 'Name the notes', look: 'Recognise it', play: 'Play the notes', rhythm: 'Play the rhythm', quiz: 'Quick questions', missing: 'Find the missing note', see: 'Name the interval', ear: 'By ear', scale: 'Play a scale', tempo: 'Play in tempo', sign: 'Name the key', chord: 'Name the chord', degree: 'Find the chord', tunes: 'Listen and tell' }, check: 'Check it in 6 questions', checkHint: 'You marked this as known. A short check is optional.',
     back: 'Back to the lesson', hear: 'Hear it', quiet: 'Stop', skip: 'Show me', more: 'Another round', again: 'Try it again', other: 'Another rhythm', begin: 'Start', input: 'Answer with', mic: 'My piano', screen: 'The screen', bpm: 'Speed', tap: 'Tap here, or press the space bar',
     which: 'Which note is this?', playThis: 'Play the marked note.', right: 'Right.', notRight: n => `Not quite. This is ${n}.`, played: (a, b) => `You played ${a}. This note is ${b}. Play it to go on.`, octave: n => `Right name, but another octave. Find this ${n}.`, unsure: 'I could not hear that clearly. Play it once more.', shown: n => `It is ${n}. The key is marked below. Play it to go on.`,
     done: (a, b) => `${a} of ${b} right the first time.`, checked: (a, b) => a === b ? `All ${b} right. You know this one.` : a >= b - 1 ? `${a} of ${b} right. You know most of this.` : `${a} of ${b} right. A review could help. You decide.`,
     opening: 'Waiting for the microphone. Allow it if your browser asks.', denied: 'The microphone is not available here. Choose "The screen" to answer without it.',
     rhythmHow: 'You hear one bar of clicks. Then play the rhythm on any key. The clicks go silent so the microphone hears only you.', ready: 'Listen to the count.', go: 'Play now.', rhythm: r => `On time: ${r.right}. Early or late: ${r.wrong}. Missed: ${r.missed}.` + (r.extra ? ` Extra: ${r.extra}.` : ''), nothing: 'No notes were heard. Try again, closer to the piano.',
     mastered: 'You can do this reliably.', stat: (n, of) => of ? `${n} right in ${of} so far` : 'Not tried yet', early: 'early', late: 'late', state: { right: 'right', wrong: 'wrong', missed: 'missed', next: 'next' },
-    backup: 'Backup', backupText: 'Your progress lives in this browser. Save a file to keep it safe or move it to another device. PDFs are not included, so add them again there.', save: 'Save a backup file', load: 'Open a backup file', saved: 'Backup saved.', notSaved: 'The file was not saved.', loaded: 'Backup opened. Your progress is up to date.', badBackup: 'This is not an Apollo backup file.',
+    backup: 'Backup', backupText: 'Your progress lives in this browser. Save a file to keep it safe or move it to another device. Your songs and practice sessions are included. Sheet music added in Practise is not, so add it again there.', save: 'Save a backup file', load: 'Open a backup file', saved: 'Backup saved.', notSaved: 'The file was not saved.', loaded: 'Backup opened. Your progress is up to date.', badBackup: 'This is not an Apollo backup file.',
     metro: 'Metronome', start: 'Start', beats: 'Beats in a bar', phones: 'I am using headphones (keep clicking while Apollo listens)', learn: 'Learn', scales: 'Scales', practice: 'Practise',
     from: 'First note', kind: 'Scale', hands: { r: 'Right hand', l: 'Left hand', b: 'Both' }, playIt: 'Play it on my piano', inTempo: 'Play it in tempo', offline: 'Offline', offReady: 'Saved on this device. Apollo opens without internet from now on.', offSaving: 'Saving Apollo on this device, so it opens without internet.', offIos: 'To put it on your Home Screen, tap Share and then Add to Home Screen.', install: 'Install Apollo', silent: n => `I did not hear ${n}. Play all the notes together to go on.`, fingerNote: 'The numbers are a common fingering, 1 is the thumb. Teachers vary, so use yours if it differs.', bothNote: 'With both hands an octave apart, the microphone can miss a note that only one hand played wrong.',
     chords: 'Chords', today: 'Today', playChord: 'Play the marked chord, all notes together.', tempoHow: 'You hear one bar of clicks. Then play one note on each beat.', tempo: r => `Right and on time: ${r.right}. Early or late: ${r.off}. Wrong or missed: ${r.bad}.` + (r.unsure ? ` Unsure: ${r.unsure}.` : ''),
@@ -21,16 +21,17 @@ const W = {
     planTitle: "Today's plan", planDone: 'Everything on today\'s plan is done. Anything more is a bonus.', planHint: 'Built from what you practised, what you missed and what comes next. Do any part of it, in any order.', newPlan: 'Suggest something else', go: 'Start', doneMark: 'done', toToday: "Back to today's plan",
     task: { review: t => `Review: ${t}`, fresh: t => `Next lesson: ${t}`, scale: t => `Scale of the day: ${t}`, bars: (p, b) => `${p}, bar ${b}`, piece: p => `Play a few bars of ${p}` }, why: { review: 'You have worked on this before, and it is time to bring it back.', weak: 'You missed some of these last time.', fresh: 'This comes next in the course.', scale: 'One scale a day, up and down, slowly.', bars: 'The bar that needs the most work.', piece: 'Keep your piece moving.' },
     past: 'Last four weeks', pastText: (d, n, p) => d ? `You practised on ${d} ${d === 1 ? 'day' : 'days'}, with ${n} answers, ${p}% right the first time.` : 'Nothing yet. Each day you practise adds a bar here.', dayBar: (d, n, p) => n ? `${d}: ${n} answers, ${p}% right` : `${d}: no practice`, bars: 'Answers for each day', where: 'Where you are', reliable: (a, n) => `${a} of ${n} topics reliable`, courses: { learn: 'Reading', scales: 'Scales', chords: 'Chords' }, name: (n, k) => `${n} ${k}`, pattern: 'Steps', half: 'half', whole: 'whole', wide: 'whole + half', degrees: 'Degrees', same: 'Same notes as', versus: 'Compare with', differs: (d, a, b) => `${d}: ${a} here, ${b} there`, ord: ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'], goingUp: 'going up',
+    styles: 'Styles', songs: 'Songs', readIt: 'I read this lesson', wasRead: 'Read. This is separate from what you can do.', nextQ: 'Next', debate: 'Accounts differ', byEar: 'Do it and judge for yourself', byEarText: 'Only you can judge these, so they never count as mastered.', doneIt: 'I did this', didIt: 'Done, by your own judgement', learnMore: 'Read and listen', outside: 'These pages were written by others and open in a new tab. Apollo did not write them.', checkedOn: d => `Checked on ${d}`, foundOn: (f, d) => `Found through ${f} on ${d}. Apollo has not reviewed it.`, noBy: 'Author not stated', own: 'The lesson above is Apollo’s own text, written from these sources.', findMore: 'Search for more', about2: 'About', words: 'Words to add (optional)', level: 'Level', levels: ['Beginner', 'Intermediate', 'Advanced'], topics: { history: 'History and culture', rhythm: 'Rhythm', harmony: 'Harmony', piano: 'Piano', listening: 'Listening', form: 'Forms' }, search: 'Search', searching: 'Searching. This can take a minute.', noResults: 'Nothing suitable was found. Try other words.', searchFailed: 'The search did not work. Check your connection and try again.', noSearch: 'Online search is not available here. The checked sources above still work.', order: 'The order says nothing about accuracy. Look at who wrote each page and when.', elsewhere: 'Search these collections yourself:', keepIt: 'Keep', keptIt: 'Kept. Remove', kept: 'Kept by you', types: { article: 'Article', lesson: 'Lesson', reference: 'Reference', video: 'Video', audio: 'Audio', course: 'Course', book: 'Book', thesis: 'Thesis', other: 'Page' }, use: 'Use it in songs', useText: n => `Your ${n} songs`, noSongs: n => `No ${n} songs in your library yet. Add one in Songs and give it this genre.`, tryChart: 'Practice charts for this lesson', addChart: 'Add to my songs', openChart: 'Open in Songs',
     whichMissing: n => `Which note is missing from ${n}?`, whichInterval: 'Which interval is this?', whichHeard: 'Which one do you hear?', slower: 'Slower', faster: 'Faster' },
   pt: { map: 'Aprendendo a ler', next: 'Sugestão', choices: { learn: 'Aprender', review: 'Revisar', known: 'Já sei', later: 'Depois' }, dims: { name: 'Reconhecer', quiz: 'Entender', play: 'Tocar' },
-    ex: { name: 'Dizer as notas', look: 'Reconhecer', play: 'Tocar as notas', rhythm: 'Tocar o ritmo', quiz: 'Perguntas rápidas', missing: 'Achar a nota que falta', see: 'Dizer o intervalo', ear: 'De ouvido', scale: 'Tocar uma escala', tempo: 'Tocar no tempo', sign: 'Dizer o tom', chord: 'Dizer o acorde', degree: 'Achar o acorde' }, check: 'Conferir em 6 perguntas', checkHint: 'Você marcou que já sabe. Uma verificação curta é opcional.',
+    ex: { name: 'Dizer as notas', look: 'Reconhecer', play: 'Tocar as notas', rhythm: 'Tocar o ritmo', quiz: 'Perguntas rápidas', missing: 'Achar a nota que falta', see: 'Dizer o intervalo', ear: 'De ouvido', scale: 'Tocar uma escala', tempo: 'Tocar no tempo', sign: 'Dizer o tom', chord: 'Dizer o acorde', degree: 'Achar o acorde', tunes: 'Ouvir e responder' }, check: 'Conferir em 6 perguntas', checkHint: 'Você marcou que já sabe. Uma verificação curta é opcional.',
     back: 'Voltar à lição', hear: 'Ouvir', quiet: 'Parar', skip: 'Mostrar', more: 'Mais uma rodada', again: 'Tentar de novo', other: 'Outro ritmo', begin: 'Começar', input: 'Responder com', mic: 'Meu piano', screen: 'A tela', bpm: 'Velocidade', tap: 'Toque aqui ou aperte a barra de espaço',
     which: 'Que nota é esta?', playThis: 'Toque a nota marcada.', right: 'Certo.', notRight: n => `Quase. Esta é ${n}.`, played: (a, b) => `Você tocou ${a}. Esta nota é ${b}. Toque para continuar.`, octave: n => `O nome está certo, mas a oitava é outra. Encontre este ${n}.`, unsure: 'Não ouvi com clareza. Toque mais uma vez.', shown: n => `É ${n}. A tecla está marcada abaixo. Toque para continuar.`,
     done: (a, b) => `${a} de ${b} certas na primeira tentativa.`, checked: (a, b) => a === b ? `Todas as ${b} certas. Você sabe este assunto.` : a >= b - 1 ? `${a} de ${b} certas. Você sabe quase tudo.` : `${a} de ${b} certas. Uma revisão pode ajudar. Você decide.`,
     opening: 'Aguardando o microfone. Permita o acesso se o navegador pedir.', denied: 'O microfone não está disponível aqui. Escolha "A tela" para responder sem ele.',
     rhythmHow: 'Você ouve um compasso de cliques. Depois, toque o ritmo em qualquer tecla. Os cliques param para o microfone ouvir só você.', ready: 'Ouça a contagem.', go: 'Toque agora.', rhythm: r => `No tempo: ${r.right}. Adiantadas ou atrasadas: ${r.wrong}. Não tocadas: ${r.missed}.` + (r.extra ? ` A mais: ${r.extra}.` : ''), nothing: 'Nenhuma nota foi ouvida. Tente de novo, mais perto do piano.',
     mastered: 'Você já faz isto com segurança.', stat: (n, of) => of ? `${n} certas em ${of} até agora` : 'Ainda não praticado', early: 'adiantada', late: 'atrasada', state: { right: 'certa', wrong: 'errada', missed: 'não tocada', next: 'próxima' },
-    backup: 'Cópia de segurança', backupText: 'Seu progresso fica neste navegador. Salve um arquivo para guardar ou levar para outro aparelho. Os PDFs não vão junto, então adicione-os de novo lá.', save: 'Salvar cópia', load: 'Abrir cópia', saved: 'Cópia salva.', notSaved: 'O arquivo não foi salvo.', loaded: 'Cópia aberta. Seu progresso está em dia.', badBackup: 'Este arquivo não é uma cópia do Apollo.',
+    backup: 'Cópia de segurança', backupText: 'Seu progresso fica neste navegador. Salve um arquivo para guardar ou levar para outro aparelho. Suas músicas e sessões de prática vão junto. As partituras adicionadas em Praticar não vão, então adicione-as de novo lá.', save: 'Salvar cópia', load: 'Abrir cópia', saved: 'Cópia salva.', notSaved: 'O arquivo não foi salvo.', loaded: 'Cópia aberta. Seu progresso está em dia.', badBackup: 'Este arquivo não é uma cópia do Apollo.',
     metro: 'Metrônomo', start: 'Começar', beats: 'Tempos por compasso', phones: 'Estou com fones (manter os cliques enquanto o Apollo ouve)', learn: 'Aprender', scales: 'Escalas', practice: 'Praticar',
     from: 'Primeira nota', kind: 'Escala', hands: { r: 'Mão direita', l: 'Mão esquerda', b: 'As duas' }, playIt: 'Tocar no meu piano', inTempo: 'Tocar no tempo', offline: 'Sem internet', offReady: 'Salvo neste aparelho. A partir de agora, o Apollo abre sem internet.', offSaving: 'Salvando o Apollo neste aparelho, para abrir sem internet.', offIos: 'Para colocar na Tela de Início, toque em Compartilhar e depois em Adicionar à Tela de Início.', install: 'Instalar o Apollo', silent: n => `Não ouvi ${n}. Toque todas as notas juntas para continuar.`, fingerNote: 'Os números são um dedilhado comum, 1 é o polegar. Professores variam, então use o seu se for diferente.', bothNote: 'Com as duas mãos em oitavas, o microfone pode não perceber uma nota que só uma das mãos errou.',
     chords: 'Acordes', today: 'Hoje', playChord: 'Toque o acorde marcado, todas as notas juntas.', tempoHow: 'Você ouve um compasso de cliques. Depois, toque uma nota em cada tempo.', tempo: r => `Certas e no tempo: ${r.right}. Adiantadas ou atrasadas: ${r.off}. Erradas ou não tocadas: ${r.bad}.` + (r.unsure ? ` Incertas: ${r.unsure}.` : ''),
@@ -39,6 +40,7 @@ const W = {
     planTitle: 'Plano de hoje', planDone: 'Tudo do plano de hoje está feito. O que vier a mais é bônus.', planHint: 'Montado com o que você praticou, o que errou e o que vem a seguir. Faça qualquer parte, em qualquer ordem.', newPlan: 'Sugerir outra coisa', go: 'Começar', doneMark: 'feito', toToday: 'Voltar ao plano de hoje',
     task: { review: t => `Revisar: ${t}`, fresh: t => `Próxima lição: ${t}`, scale: t => `Escala do dia: ${t}`, bars: (p, b) => `${p}, compasso ${b}`, piece: p => `Toque alguns compassos de ${p}` }, why: { review: 'Você já trabalhou nisto, e é hora de retomar.', weak: 'Você errou algumas destas da última vez.', fresh: 'É o que vem a seguir no curso.', scale: 'Uma escala por dia, subindo e descendo, devagar.', bars: 'O compasso que mais precisa de trabalho.', piece: 'Mantenha sua peça andando.' },
     past: 'Últimas quatro semanas', pastText: (d, n, p) => d ? `Você praticou em ${d} ${d === 1 ? 'dia' : 'dias'}, com ${n} respostas, ${p}% certas na primeira tentativa.` : 'Nada ainda. Cada dia de prática acrescenta uma barra aqui.', dayBar: (d, n, p) => n ? `${d}: ${n} respostas, ${p}% certas` : `${d}: sem prática`, bars: 'Respostas em cada dia', where: 'Onde você está', reliable: (a, n) => `${a} de ${n} assuntos com segurança`, courses: { learn: 'Leitura', scales: 'Escalas', chords: 'Acordes' }, name: (n, k) => `${n} ${k}`, pattern: 'Distâncias', half: 'semitom', whole: 'tom', wide: 'tom e meio', degrees: 'Graus', same: 'Mesmas notas de', versus: 'Comparar com', differs: (d, a, b) => `${d}: ${a} aqui, ${b} lá`, ord: ['1º', '2º', '3º', '4º', '5º', '6º', '7º'], goingUp: 'na subida',
+    styles: 'Estilos', songs: 'Músicas', readIt: 'Li esta lição', wasRead: 'Lida. Isto é separado do que você sabe fazer.', nextQ: 'Próxima', debate: 'Os relatos divergem', byEar: 'Faça e avalie você', byEarText: 'Só você pode avaliar estas, então elas nunca contam como domínio.', doneIt: 'Fiz isto', didIt: 'Feito, na sua própria avaliação', learnMore: 'Ler e ouvir', outside: 'Estas páginas foram escritas por outras pessoas e abrem em outra aba. Não são do Apollo.', checkedOn: d => `Conferida em ${d}`, foundOn: (f, d) => `Encontrada por ${f} em ${d}. O Apollo não a avaliou.`, noBy: 'Autoria não informada', own: 'A lição acima é um texto do próprio Apollo, escrito a partir destas fontes.', findMore: 'Buscar mais', about2: 'Sobre', words: 'Palavras a acrescentar (opcional)', level: 'Nível', levels: ['Iniciante', 'Intermediário', 'Avançado'], topics: { history: 'História e cultura', rhythm: 'Ritmo', harmony: 'Harmonia', piano: 'Piano', listening: 'Escuta', form: 'Formas' }, search: 'Buscar', searching: 'Buscando. Pode levar um minuto.', noResults: 'Nada adequado foi encontrado. Tente outras palavras.', searchFailed: 'A busca não funcionou. Confira a conexão e tente de novo.', noSearch: 'A busca na internet não está disponível aqui. As fontes conferidas acima continuam funcionando.', order: 'A ordem não diz nada sobre a exatidão. Veja quem escreveu cada página e quando.', elsewhere: 'Busque você nestes acervos:', keepIt: 'Guardar', keptIt: 'Guardada. Remover', kept: 'Guardadas por você', types: { article: 'Artigo', lesson: 'Aula', reference: 'Referência', video: 'Vídeo', audio: 'Áudio', course: 'Curso', book: 'Livro', thesis: 'Tese', other: 'Página' }, use: 'Use em músicas', useText: n => `Suas músicas de ${n}`, noSongs: n => `Ainda não há músicas de ${n} na sua biblioteca. Adicione uma em Músicas e escolha este gênero.`, tryChart: 'Cifras de estudo desta lição', addChart: 'Adicionar às minhas músicas', openChart: 'Abrir em Músicas',
     whichMissing: n => `Qual nota falta em ${n}?`, whichInterval: 'Que intervalo é este?', whichHeard: 'Qual delas você ouve?', slower: 'Mais lento', faster: 'Mais rápido' }
 };
 const w = () => W[Apolo.lang], tx = pair => pair[Apolo.lang === 'pt' ? 1 : 0];
@@ -47,11 +49,11 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 // ---------- progress ----------
 // For each topic: what the learner chose, the latest answers for each skill (1 right the first time, 0 not), and misses for each note.
 const NEED = { name: 20, play: 20, quiz: 10 };
-const needOf = (l, d) => l.kinds ? { name: 16, play: 45, quiz: 10 }[d] : l.rhythms ? { name: 12, play: 5, quiz: 10 }[d] : l.circle || l.chords || l.harmony || l.paths ? { name: 16, play: 12, quiz: 10 }[d] : NEED[d];
+const needOf = (l, d) => l.kinds ? { name: 16, play: 45, quiz: 10 }[d] : l.rhythms ? { name: l.tunes ? 8 : 12, play: 5, quiz: 10 }[d] : l.tunes || l.moves ? { name: l.tunes ? 8 : 16, play: 16, quiz: 10 }[d] : l.circle || l.chords || l.harmony || l.paths ? { name: 16, play: 12, quiz: 10 }[d] : NEED[d];
 /** The exercises of a topic, best first, each with the skill it trains. */
 const exOf = l => [
   l.notes && ['name', 'name'], l.look && ['look', 'name'], l.kinds && ['scale', 'play'], l.kinds && ['tempo', 'play'], l.intervals && ['see', 'name'], l.circle && ['sign', 'name'], l.chords && ['chord', 'name'], l.harmony && ['degree', 'name'], l.kinds && ['missing', 'name'],
-  (l.among || l.intervals) && ['ear', 'name'], l.rhythms && ['rhythm', 'play'], !l.kinds && !l.rhythms && !l.circle && ['play', 'play'], l.quiz && ['quiz', 'quiz']].filter(Boolean);
+  (l.among || l.intervals) && ['ear', 'name'], l.tunes && ['tunes', 'name'], l.rhythms && ['rhythm', 'play'], (l.notes || l.intervals || l.melody || l.chords || l.harmony || l.paths || l.moves) && !l.kinds && !l.rhythms && !l.circle && ['play', 'play'], l.quiz && ['quiz', 'quiz']].filter(Boolean);
 let progress = store.get('learn', {});
 const of = id => progress[id] || (progress[id] = { choice: null, name: [], play: [], quiz: [], miss: {} });
 const dimsOf = l => ['name', 'quiz', 'play'].filter(d => exOf(l).some(e => e[1] === d));
@@ -98,6 +100,7 @@ function show() {
   halt(); run = null; say(null); $('l-keys').hidden = true; $('l-tools').replaceChildren(); $('l-answers').replaceChildren(); $('l-run').hidden = true; $('l-lesson').hidden = false;
   drawMap();
   const l = topic, p = of(l.id), box = $('l-lesson'); box.textContent = '';
+  const style = G.list.find(g => g.id === course); if (style) box.append(stylePicker(style));
   const head = el('div', 'lessonhead'); head.append(el('h2', '', tx(l.title)));
   const pick = el('div', 'take'); pick.setAttribute('role', 'group');
   for (const [c, label] of Object.entries(w().choices)) { const b = button(label, () => { p.choice = p.choice === c ? null : c; saveProgress(); show(); }); b.setAttribute('aria-pressed', p.choice === c); pick.append(b); }
@@ -112,18 +115,74 @@ function show() {
   const own = l.kinds ? explore : l.circle ? exploreCircle : l.harmony ? exploreHarmony : l.paths ? explorePaths : l.chords ? exploreChords : null; if (own) { const x = el('div', 'explorer'); box.append(x); own(x); }
   if (p.choice === 'known' || p.choice === 'review') box.append(ex, skills);
   for (const page of l.pages) {
-    const sec = el('section', 'page'), fig = el('div', 'fig'), side = el('div'); side.append(el('p', '', tx(page.text))); sec.append(side); box.append(sec); if (!page.fig) continue; sec.append(fig);
+    const sec = el('section', 'page'), fig = el('div', 'fig'), side = el('div'); if (page.kind === 'debate') side.append(el('strong', 'tag', w().debate)); side.append(el('p', '', tx(page.text))); sec.append(side); box.append(sec); if (!page.fig) continue; sec.append(fig);
     const steps = Apolo.staff(fig, page.fig, figOpts(page));
-    if (steps && steps.length) { const h = button(w().hear, () => listen(steps, h)); side.append(h); }
+    if (steps && steps.length) { const h = button(w().hear, () => listen(steps, h, w().hear, paceOf(page.time))); side.append(h); }
   }
+  if (style) box.append(readMark(l));
   if (p.choice !== 'known' && p.choice !== 'review') box.append(ex, skills);
+  if (style) styleExtras(box, style, l);
 }
-async function listen(steps, b, idle = w().hear) {
+/** Seconds for a quarter note. In 12/8 the beat is a dotted quarter, so quarters go by faster. */
+const paceOf = time => time === '12/8' ? .42 : .7;
+async function listen(steps, b, idle = w().hear, pace = .7) {
   if (tone) { const was = tone; tone.stop(); if (was.button === b) return; }
   const me = { button: b, stop: () => {} }; tone = me; b.textContent = w().quiet;
-  const player = await Apolo.play(steps, .7, { onStep: i => steps.forEach((s, k) => s.heads.forEach(h => h.classList.toggle('now', k === i))), onEnd: () => { b.textContent = idle; steps.forEach(s => s.heads.forEach(h => h.classList.remove('now'))); if (tone === me) tone = null; } });
+  const player = await Apolo.play(steps, pace, { onStep: i => steps.forEach((s, k) => s.heads.forEach(h => h.classList.toggle('now', k === i))), onEnd: () => { b.textContent = idle; steps.forEach(s => s.heads.forEach(h => h.classList.remove('now'))); if (tone === me) tone = null; } });
   me.stop = player.stop; if (tone !== me) player.stop();
 }
+
+// ---------- musical styles ----------
+const courseName = c => { const g = G.list.find(x => x.id === c); return g ? tx(g.name) : w().courses[c]; };
+function stylePicker(style) {
+  const d = el('div', 'styles'), g = el('div', 'take'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', w().styles);
+  for (const x of G.list) { const b = button(tx(x.name), () => view(x.id)); b.setAttribute('aria-pressed', x === style); g.append(b); }
+  d.append(g, el('p', '', tx(style.about))); return d;
+}
+/** Reading a lesson is noted by itself. It never counts as being able to do it. */
+function readMark(l) {
+  const p = of(l.id), d = el('p', 'readmark'), b = button(p.read ? '✓ ' + w().wasRead : w().readIt, () => { p.read = p.read ? 0 : Date.now(); if (p.read) p.when = p.when || Date.now(); saveProgress(); d.replaceWith(readMark(l)); }, p.read ? 'plainlink' : ''); b.setAttribute('aria-pressed', !!p.read); d.append(b); return d;
+}
+function sourceCard(r) {
+  const li = el('li'), a = el('a', '', r.title), lang = Apolo.lang === 'pt' ? 1 : 0, kept = R.kept.some(k => k.url === r.url), nice = d => new Date(d + 'T12:00').toLocaleDateString(lang ? 'pt-BR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  a.href = r.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; li.append(el('strong', '', '')); li.firstChild.append(a);
+  li.append(el('span', '', [r.by || (r.found ? w().noBy : ''), r.publisher, r.year].filter(Boolean).join(', ')), el('span', 'when', [w().types[r.type] || w().types.other, r.lang && r.lang.toUpperCase(), r.access === 'Free to read' && lang ? 'Leitura livre' : r.access].filter(Boolean).join(' · ')));
+  if (r.about) li.append(el('span', '', r.about[lang])); li.append(el('span', 'when', r.found ? w().foundOn(r.found, nice(r.checked)) : w().checkedOn(nice(r.checked))));
+  if (r.found) { const b = button(kept ? w().keptIt : w().keepIt, () => { if (R.kept.some(k => k.url === r.url)) R.drop(r); else R.save(r); li.replaceWith(sourceCard(r)); }, 'plainlink'); b.setAttribute('aria-label', `${b.textContent}: ${r.title}`); li.append(b); }
+  return li;
+}
+const cards = list => { const ul = el('ul', 'sources'); ul.append(...list.map(sourceCard)); return ul; };
+const hunt = { topic: 'history', words: '', level: 1, results: {} };
+function styleExtras(box, style, l) {
+  const p = of(l.id), name = tx(style.name);
+  if (l.self) {
+    const s = el('section', 'extra'), ul = el('ul', 'self'); s.append(el('h3', '', w().byEar), el('p', 'small', w().byEarText), ul); box.append(s);
+    l.self.forEach((q, i) => { const li = el('li'), id = 'self-' + i, c = el('label', 'check'), k = el('input'); k.type = 'checkbox'; k.checked = !!(p.self && p.self[i]); const say = el('span', '', k.checked ? w().didIt : w().doneIt); k.onchange = () => { p.self = p.self || {}; if (k.checked) p.self[i] = Date.now(); else delete p.self[i]; p.when = p.when || Date.now(); saveProgress(); say.textContent = k.checked ? w().didIt : w().doneIt; }; const text = el('p', '', tx(q)); text.id = id; k.setAttribute('aria-describedby', id); c.append(k, say); li.append(text, c); ul.append(li); });
+  }
+  const songs = el('section', 'extra'); box.append(songs);
+  const fill = () => {
+    const mine = ApolloSongs.ofGenre(style); songs.replaceChildren(el('h3', '', w().use));
+    if (l.charts) { songs.append(el('p', '', w().tryChart)); const ul = el('ul', 'songs'); for (const c of l.charts) { const old = ApolloSongs.has(c.text), li = el('li', 'two'), b = button(old ? w().openChart : w().addChart, async () => { if (old) return openSong(old.id); b.disabled = true; await ApolloSongs.addChart(c, tx(style.name)); fill(); }); b.setAttribute('aria-label', `${b.textContent}: ${c.title}`); li.append(el('strong', '', c.title), b); ul.append(li); } songs.append(ul); }
+    if (mine.length) { songs.append(el('p', '', w().useText(name))); const d = el('div', 'bar'); d.append(...mine.slice(0, 12).map(s => button(s.title || '…', () => openSong(s.id)))); songs.append(d); } else songs.append(el('p', 'small', w().noSongs(name)));
+  };
+  fill(); ApolloSongs.ready.then(() => { if (songs.isConnected) fill(); });
+  const src = el('section', 'extra'); src.append(el('h3', '', w().learnMore), el('p', 'small', w().own + ' ' + w().outside), cards((l.sources || []).map(R.byId).filter(Boolean)));
+  const kept = R.kept.filter(r => (r.genres || []).includes(name) || (r.genres || []).includes(style.id) || style.name.some(n => (r.genres || []).includes(n))); if (kept.length) src.append(el('h4', '', w().kept), cards(kept));
+  const found = hunt.results[style.id], out = el('div'), say2 = el('p', 'small', ''), form = el('form', 'bar filters'), topicBox = el('label', '', w().about2 + ' '), what = el('select'), words = el('input'), levelBox = el('label', '', w().level + ' '), lv = el('select'), send = el('button', '', w().search); send.type = 'submit'; say2.setAttribute('role', 'status');
+  for (const [k, n] of Object.entries(w().topics)) { const o = el('option', '', n); o.value = k; what.append(o); } w().levels.forEach((n, i) => { const o = el('option', '', n); o.value = i + 1; lv.append(o); });
+  what.value = hunt.topic; lv.value = hunt.level; words.type = 'search'; words.value = hunt.words; words.placeholder = w().words; words.setAttribute('aria-label', w().words); what.onchange = () => { hunt.topic = what.value; }; lv.onchange = () => { hunt.level = +lv.value; }; words.oninput = () => { hunt.words = words.value; };
+  topicBox.append(what); levelBox.append(lv); form.append(topicBox, levelBox, words, send);
+  const show = list => { say2.textContent = list.length ? w().order : w().noResults; out.replaceChildren(cards(list)); }; if (found) show(found);
+  form.onsubmit = async e => { e.preventDefault(); send.disabled = true; out.replaceChildren(); say2.textContent = w().searching; try { const list = await R.search(style.name[0], hunt.topic, hunt.words.trim(), Apolo.lang, hunt.level); if (list) { hunt.results[style.id] = list; show(list); } else say2.textContent = w().noSearch; } catch (err) { console.error(err); say2.textContent = w().searchFailed; } send.disabled = false; };
+  const more = el('p', 'small', w().elsewhere + ' '); R.places(style.name[0], '', Apolo.lang).forEach(([n, url], i) => { const a = el('a', '', n); a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer'; if (i) more.append(', '); more.append(a); });
+  src.append(el('h4', '', w().findMore), form, say2, out, more); box.append(src);
+}
+function openSong(id) { ApolloSongs.open(id); view('songs'); scrollTo(0, 0); }
+Apolo.openCourse = id => { view(id); scrollTo(0, 0); };
+/** From a chord in a song to the lesson that teaches it. */
+Apolo.openChord = (type, pc) => { const l = C.lessons.find(x => x.chords && x.chords.includes(type)); if (!l) return; Object.assign(chordLook, { type, pc, inv: 0 }); store.set('topic.chords', l.id); view('chords'); scrollTo(0, 0); };
+Apolo.onSong = (id, right, all) => logDay(true, right, all);
+
 function halt() { if (tone) tone.stop(); Apolo.mic.stop(); if (run) { clearTimeout(run.timer); if (run.beat) run.beat.stop(); run.over = true; } if (metro) stopMetro(); }
 
 // ---------- scale explorer ----------
@@ -224,6 +283,7 @@ function explorePaths(box) {
 /** Chords for the "play" exercise of a chord topic. */
 function chordRound(l) {
   const h = chordLook.hand, tag = tagOf(h);
+  if (l.moves) { const old = l.lastMove, m = choose(l.moves.filter(x => x !== old)); l.lastMove = m; return { title: tx(m.title), items: m.items, under: m.under }; }
   if (l.harmony) { const n = S.tonic(rnd(12), 'major'), list = C.inScale(n, 'major', false, h); return { title: w().chordsOf(scaleName(n, 'major')), items: list.map(c => tag + stack(c.keys)), under: list.map(c => c.roman) }; }
   if (l.paths) { const p = choose(C.PATHS), n = S.tonic(rnd(12), p.kind), list = C.path(n, p, h); return { title: `${p.name}, ${keyName(n, p.kind === 'harmonic' ? 'minor' : 'major')}`, items: list.map(c => tag + stack(c.keys)), under: list.map(c => c.roman) }; }
   const items = []; while (items.length < 5) { const type = choose(l.chords), q = tag + stack(C.build(C.root(rnd(12), type), type, l.inversions ? rnd(3) : 0, h)); if (q !== items.at(-1)) items.push(q); }
@@ -237,7 +297,7 @@ function start(kind, given) {
   $('l-lesson').hidden = true; $('l-run').hidden = false; $('l-answers').replaceChildren(); $('l-keys').hidden = true; $('l-meter').hidden = true; say(null); scrollTo(0, 0);
   $('l-title').textContent = tx(topic.title) + ': ' + (kind === 'check' ? w().check : w().ex[kind]);
   if (run.scale) { const k = given ? given.kind : choose(topic.kinds); run.given = given || { kind: k, name: S.tonic(Math.floor(Math.random() * 12), k) }; $('l-title').textContent = cap(scaleName(run.given.name, run.given.kind)); }
-  if (kind === 'play' && (topic.chords || topic.harmony || topic.paths)) { if (!given) run.given = chordRound(topic); if (run.given.title) $('l-title').textContent = run.given.title; }
+  if (kind === 'play' && (topic.chords || topic.harmony || topic.paths || topic.moves)) { if (!given) run.given = chordRound(topic); if (run.given.title) $('l-title').textContent = run.given.title; }
   if (kind === 'tempo') readyTempo(); else if (run.kind === 'name' || run.kind === 'play') startNotes(); else if (kind === 'rhythm') newRhythm(); else startQuestions();
 }
 function tools(...list) { $('l-tools').replaceChildren(button(w().back, show), ...list); }
@@ -302,7 +362,7 @@ async function startNotes() {
   const me = run; me.i = 0; me.good = 0; me.first = true; me.wait = 0; me.items = pickNotes(me.topic); drawRow();
   if (me.kind === 'name') { tools(); ask(); return; }
   const redo = () => me.scale ? start('scale', me.given) : start('play', me.given && me.fixed ? me.given : undefined);
-  tools(chooseInput(redo), ...(me.scale || me.given && !me.fixed ? [chooseHand(redo)] : []), button(w().skip, reveal));
+  tools(chooseInput(redo), ...(me.scale || me.given && !me.fixed && !me.topic.moves ? [chooseHand(redo)] : []), button(w().skip, reveal));
   showKeys(m => { if (run === me && input === 'screen') answer(m); });
   if (input === 'mic' && !await openMic(hearNote)) return;
   ask();
@@ -433,9 +493,9 @@ function makeQuestions(l, kind) {
   return out;
 }
 function startQuestions() {
-  const me = run, l = me.topic, quiz = (l.quiz || []).map(q => ({ ...q, dim: 'quiz' })), look = (l.look || []).map(q => ({ ...q, dim: 'name' }));
+  const me = run, l = me.topic, quiz = (l.quiz || []).map(q => ({ ...q, dim: 'quiz' })), look = (l.look || []).map(q => ({ ...q, dim: 'name' })), tunes = (l.tunes || []).map(q => ({ ...q, dim: 'name' }));
   const noteQs = () => pickNotes(l).slice(0, 3).map(n => { const q = n.slice(2), others = shuffle([...'cdefgab'].map(x => x + '4').filter(x => spell(x) !== spell(q)).concat(/^[a-g][#b]\d$/.test(q) ? [q[0] + '4'] : [])).slice(0, 2); return { dim: 'name', item: n, q: [W.en.which, W.pt.which], fig: [n[0] === 't' ? { r: q + ':q' } : { l: q + ':q' }], names: [q, ...others] }; });
-  me.items = ['see', 'ear', 'missing', 'sign', 'chord', 'degree'].includes(me.kind) ? makeQuestions(l, me.kind) : me.kind === 'quiz' ? shuffle(quiz) : me.kind === 'look' ? shuffle(look) : [...(l.look ? shuffle(look).slice(0, 3) : l.notes ? noteQs() : l.paths ? [] : makeQuestions(l, exOf(l).find(e => e[1] === 'name' && e[0] !== 'ear')[0]).slice(0, 3)), ...shuffle(quiz)].slice(0, 6);
+  me.items = ['see', 'ear', 'missing', 'sign', 'chord', 'degree'].includes(me.kind) ? makeQuestions(l, me.kind) : me.kind === 'quiz' ? shuffle(quiz) : me.kind === 'look' ? shuffle(look) : me.kind === 'tunes' ? shuffle(tunes) : [...(l.look ? shuffle(look).slice(0, 3) : l.notes ? noteQs() : l.tunes ? shuffle(tunes).slice(0, 3) : l.paths || !dimsOf(l).includes('name') ? [] : makeQuestions(l, exOf(l).find(e => e[1] === 'name' && e[0] !== 'ear')[0]).slice(0, 3)), ...shuffle(quiz)].slice(0, 6);
   tools(); question();
 }
 function question() {
@@ -445,15 +505,16 @@ function question() {
   const draw = fig => { box.textContent = ''; box.className = q.fig && (q.keySig || q.time) ? 'narrow' : ''; return Apolo.staff(box, fig, { time: q.time || '8/4', showTime: false, barWidth: 300, keySig: q.keySig }); };
   if (tone) tone.stop();
   if (q.tune) {
-    const steps = draw(q.tune), b = button(w().hear, () => listen(steps, b), 'main'); box.textContent = ''; box.className = 'plain'; box.append(b); listen(steps, b);
+    const steps = draw(q.tune), b = button(w().hear, () => listen(steps, b, w().hear, paceOf(q.time)), 'main'); box.textContent = ''; box.className = 'plain'; box.append(b); listen(steps, b, w().hear, paceOf(q.time));
   } else if (q.fig) draw(q.fig); else box.append(el('p', 'ask', tx(q.q)));
   say(() => q.fig || q.tune ? tx(q.q) : `${me.i + 1} / ${me.items.length}`);
   const list = q.names ? q.names.map(n => [spell(n), spell(n)]) : q.a;
   const made = shuffle(list.map((a, i) => ({ a, ok: i === 0 }))).map(o => { const b = button(tx(o.a), () => {
     if (me.locked) return; me.locked = true; record(me.topic, q.dim, o.ok, q.item); if (o.ok) me.good++; if (q.tune || q.full) draw(q.tune || q.full);
     b.classList.add(o.ok ? 'good' : 'bad'); b.prepend(o.ok ? '✓ ' : '✕ '); if (!o.ok) { const g = made.find(m => m.ok); g.b.classList.add('good'); g.b.prepend('✓ '); }
-    say(() => o.ok ? w().right : w().notRight(tx(list[0])));
-    me.timer = setTimeout(() => { if (run !== me || me.over) return; me.locked = false; me.i++; question(); }, o.ok ? 800 : 2200);
+    say(() => (o.ok ? w().right : w().notRight(tx(list[0]))) + (q.why ? ' ' + tx(q.why) : ''));
+    const on = () => { if (run !== me || me.over) return; me.locked = false; me.i++; question(); };
+    if (q.why) { const next = button(w().nextQ, on, 'main'); $('l-answers').append(next); next.focus({ preventScroll: true }); } else me.timer = setTimeout(on, o.ok ? 800 : 2200);
   }); return { b, ok: o.ok }; });
   $('l-answers').replaceChildren(...made.map(m => m.b));
 }
@@ -537,7 +598,7 @@ $('m-phones').onchange = () => { phones = $('m-phones').checked; store.set('phon
 let backupNote = null; const tell = f => { backupNote = f; $('b-status').textContent = f ? f() : ''; };
 $('b-save').onclick = async () => {
   const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  try { await Apolo.saveFile(`apollo-${day}.json`, JSON.stringify({ apoloBackup: 1, cents: Apolo.cents, learn: progress, log, practice: Apolo.practiceBackup.save() })); tell(() => w().saved); } catch { tell(() => w().notSaved); }
+  try { await Apolo.saveFile(`apollo-${day}.json`, JSON.stringify({ apoloBackup: 1, cents: Apolo.cents, learn: progress, log, practice: Apolo.practiceBackup.save(), songs: await ApolloSongs.backup(), sources: R.kept })); tell(() => w().saved); } catch { tell(() => w().notSaved); }
 };
 $('b-load').onclick = () => $('b-file').click();
 $('b-file').onchange = async e => {
@@ -545,10 +606,10 @@ $('b-file').onchange = async e => {
   try {
     const d = JSON.parse(await f.text()); if (d.apoloBackup !== 1 || !d.learn) throw 0;
     const bits = a => Array.isArray(a) ? a.filter(x => x === 0 || x === 1).slice(-40) : [];
-    for (const l of ALL) { const a = d.learn[l.id], b = of(l.id); if (!a || typeof a !== 'object' || (b.when || 0) > (a.when || 0)) continue; const miss = {}; for (const n of l.notes || []) if (a.miss && Number.isFinite(a.miss[n])) miss[n] = a.miss[n]; progress[l.id] = { choice: a.choice in w().choices ? a.choice : b.choice, name: bits(a.name), play: bits(a.play), quiz: bits(a.quiz), miss, when: a.when || 0 }; }
+    for (const l of ALL) { const a = d.learn[l.id], b = of(l.id); if (!a || typeof a !== 'object' || (b.when || 0) > (a.when || 0)) continue; const miss = {}; for (const n of l.notes || []) if (a.miss && Number.isFinite(a.miss[n])) miss[n] = a.miss[n]; progress[l.id] = { choice: a.choice in w().choices ? a.choice : b.choice, name: bits(a.name), play: bits(a.play), quiz: bits(a.quiz), miss, when: a.when || 0, ...(Number.isFinite(a.read) ? { read: a.read } : {}), ...(a.self && typeof a.self === 'object' ? { self: Object.fromEntries((l.self || []).map((_, i) => [i, a.self[i]]).filter(x => Number.isFinite(x[1]))) } : {}) }; }
     if (d.log && typeof d.log === 'object') for (const [k, v] of Object.entries(d.log)) if (/^\d{4}-\d\d-\d\d$/.test(k) && Array.isArray(v) && v.every(Number.isFinite) && (!log[k] || v[0] > log[k][0])) log[k] = v.slice(0, 2); store.set('log', log);
     saveProgress(); if (Number.isFinite(d.cents) && !Apolo.cents) { Apolo.cents = d.cents; store.set('cents', d.cents); }
-    if (d.practice) Apolo.practiceBackup.load(d.practice); if (!$('learn').hidden) show(); if (!$('today').hidden) drawToday(); tell(() => w().loaded);
+    if (d.practice) Apolo.practiceBackup.load(d.practice); if (Array.isArray(d.sources)) R.merge(d.sources); if (d.songs) await ApolloSongs.restore(d.songs); if (!$('learn').hidden) show(); if (!$('today').hidden) drawToday(); tell(() => w().loaded);
   } catch { tell(() => w().badBackup); }
 };
 
@@ -563,7 +624,7 @@ function makePlan(turn = 0) {
   const due = begun.filter(l => dayOf(of(l.id).when || 0) !== dayOf()).map(l => { const solid = dimsOf(l).every(d => mastered(l, d)) || of(l.id).choice === 'known', age = (now - (of(l.id).when || 0)) / DAY; return { l, late: age / (solid ? 4 : 1), weak: 1 - level(l) }; }).filter(x => x.late >= .5).sort((a, b) => b.late * .3 + b.weak - a.late * .3 - a.weak);
   for (let i = 0; i < Math.min(2, due.length); i++) { const { l, weak } = due[(i + turn * 2) % due.length]; if (!tasks.some(t => t.id === l.id)) tasks.push({ t: 'review', id: l.id, ex: weakest(l), why: weak > .4 ? 'weak' : 'review' }); }
   // The next lesson: reading first; scales open after three reading topics and chords after three scale topics.
-  const past = c => COURSES[c].filter(l => tries(l) >= 8 || of(l.id).choice === 'known').length, open = ['learn', past('learn') >= 3 && 'scales', past('scales') >= 3 && 'chords'].filter(Boolean).filter(c => nextTopic(COURSES[c]));
+  const past = c => COURSES[c].filter(l => tries(l) >= 8 || of(l.id).choice === 'known').length, open = ['learn', past('learn') >= 3 && 'scales', past('scales') >= 3 && 'chords', ...G.list.filter(g => g.lessons.some(l => tries(l) || of(l.id).read)).map(g => g.id)].filter(Boolean).filter(c => nextTopic(COURSES[c]));
   if (open.length) { const l = nextTopic(COURSES[open[(new Date().getDate() + turn) % open.length]]); if (!tasks.some(t => t.id === l.id)) tasks.push({ t: 'fresh', id: l.id, why: 'fresh' }); }
   // A scale a day, going round the circle of fifths, in the kinds already met.
   const met = COURSES.scales.filter(l => l.kinds && l.id !== 's-all' && (tries(l) || of(l.id).choice === 'known')).flatMap(l => l.kinds), kinds = met.length ? met : ['major'], n = Math.floor(now / DAY) + turn, kind = kinds[n % kinds.length], reach = met.length ? 12 : 3;
@@ -595,7 +656,7 @@ function drawToday() {
   $('t-past').textContent = w().pastText(days.filter(d => d.n).length, n, pct(right, n)); $('t-chart').hidden = !n; const bars = $('t-bars'); bars.setAttribute('aria-label', w().bars);
   bars.replaceChildren(...days.map(d => { const b = el('span', d.n ? '' : 'none'), i = el('i'); i.style.height = d.n / top * 100 + '%'; b.append(i); b.setAttribute('role', 'img'); b.tabIndex = d.n ? 0 : -1; b.setAttribute('aria-label', w().dayBar(said(d), d.n, pct(d.right, d.n))); const tellDay = () => { $('t-day').textContent = w().dayBar(said(d), d.n, pct(d.right, d.n)); }; b.onpointerenter = b.onfocus = b.onclick = tellDay; return b; }));
   $('t-from').textContent = said(days[0]); $('t-to').textContent = w().today; $('t-top').textContent = top; $('t-day').textContent = w().bars;
-  $('t-where').replaceChildren(...Object.entries(COURSES).map(([c, ls]) => { const ok = ls.filter(l => of(l.id).choice === 'known' || dimsOf(l).every(d => mastered(l, d))).length, d = el('div'), m = el('div', 'meter'), f = el('i'); f.style.width = ls.reduce((a, l) => a + (of(l.id).choice === 'known' ? 1 : level(l)), 0) / ls.length * 100 + '%'; m.append(f); d.append(el('strong', '', w().courses[c]), m, el('span', '', w().reliable(ok, ls.length))); return d; }));
+  $('t-where').replaceChildren(...Object.entries(COURSES).map(([c, ls]) => { const ok = ls.filter(l => of(l.id).choice === 'known' || dimsOf(l).every(d => mastered(l, d))).length, d = el('div'), m = el('div', 'meter'), f = el('i'); f.style.width = ls.reduce((a, l) => a + (of(l.id).choice === 'known' ? 1 : level(l)), 0) / ls.length * 100 + '%'; m.append(f); d.append(el('strong', '', courseName(c)), m, el('span', '', w().reliable(ok, ls.length))); return d; }));
 }
 $('t-new').onclick = () => { makePlan((plan ? plan.turn : 0) + 1); drawToday(); };
 
@@ -609,17 +670,18 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (!installe
 $('install').onclick = async () => { const p = installer; installer = null; drawOffline(); await p.prompt(); };
 
 // ---------- page ----------
-const VIEWS = ['today', 'learn', 'scales', 'chords', 'practice'];
+const VIEWS = ['today', 'learn', 'scales', 'chords', 'styles', 'songs', 'practice'];
 function view(v) {
-  if (!VIEWS.includes(v)) v = 'today';
-  halt(); Apolo.leave.practice(); for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === v); $('v-' + v).scrollIntoView({ block: 'nearest', inline: 'center' });
-  $('practice').hidden = $('pieces').hidden = v !== 'practice'; $('today').hidden = v !== 'today'; $('learn').hidden = !(v in COURSES); store.set('view', v);
-  if (v in COURSES) { course = v; LESSONS = COURSES[v]; topic = lastTopic(); show(); } else if (v === 'today') { run = null; drawToday(); } else dispatchEvent(new Event('apolo-practice'));
+  if (v === 'styles') v = store.get('style', G.list[0].id); if (!VIEWS.includes(v) && !(v in COURSES)) v = 'today';
+  const style = v in G.lessonsOf, tab = style ? 'styles' : v; if (style) store.set('style', v);
+  halt(); Apolo.leave.practice(); Apolo.leave.songs(); for (const k of VIEWS) $('v-' + k).setAttribute('aria-pressed', k === tab); $('v-' + tab).scrollIntoView({ block: 'nearest', inline: 'center' });
+  $('practice').hidden = $('pieces').hidden = v !== 'practice'; $('today').hidden = v !== 'today'; $('learn').hidden = !(v in COURSES); $('songs').hidden = v !== 'songs'; store.set('view', v);
+  if (v in COURSES) { course = v; LESSONS = COURSES[v]; topic = lastTopic(); show(); } else if (v === 'today') { run = null; drawToday(); } else if (v === 'songs') { run = null; ApolloSongs.show(); } else dispatchEvent(new Event('apolo-practice'));
 }
 addEventListener('apolo-pieces', () => { if (!$('today').hidden) drawToday(); });
-for (const k of VIEWS) $('v-' + k).onclick = () => { view(k); scrollTo(0, 0); };
+for (const k of VIEWS) $('v-' + k).onclick = () => { if (k === 'songs') ApolloSongs.home(); view(k); scrollTo(0, 0); };
 $('en').onclick = () => Apolo.setLang('en'); $('pt').onclick = () => Apolo.setLang('pt');
-Apolo.langHooks.push(() => { document.querySelectorAll('[data-w]').forEach(e => e.textContent = w()[e.dataset.w]); document.querySelectorAll('[data-wl]').forEach(e => e.setAttribute('aria-label', w()[e.dataset.wl])); drawMetro(); if (backupNote) tell(backupNote); if (!$('learn').hidden) show(); if (!$('today').hidden) drawToday(); drawOffline(); });
+Apolo.langHooks.push(() => { document.querySelectorAll('[data-w]').forEach(e => e.textContent = w()[e.dataset.w]); document.querySelectorAll('[data-wl]').forEach(e => e.setAttribute('aria-label', w()[e.dataset.wl])); drawMetro(); if (backupNote) tell(backupNote); if (!$('learn').hidden) show(); if (!$('today').hidden) drawToday(); if (!$('songs').hidden) { Apolo.leave.songs(); ApolloSongs.show(); } drawOffline(); });
 let lastWidth = 0;
 new ResizeObserver(() => { const x = $('l-sheet').clientWidth; if (!x || x === lastWidth) return; const was = lastWidth; lastWidth = x; if (was && !run) show(); else if (was && run && run.steps && run.items && ['name', 'play'].includes(run.kind)) { const keep = run.steps.map(s => s.state); drawRow(); run.steps.forEach((s, i) => keep[i] && setMark(s, keep[i])); } }).observe($('l-sheet'));
 Apolo.setLang(Apolo.lang); view(store.get('view', 'today'));

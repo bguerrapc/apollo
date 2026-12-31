@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apollo</title>
-<meta name="claude:search" content="Apollo, a music learning app for piano that listens through the microphone and checks what is played, in English and Portuguese. Today builds a daily plan and shows four weeks of progress. Learn teaches sheet music reading in nine topics. Scales covers intervals, key signatures with the circle of fifths, major, minor, harmonic and melodic scales and the modes, with fingerings, both hands and set tempo. Chords covers triads, inversions, sevenths, the chords of each scale and progressions. Practise reads sheet music from PDF files, scans and MusicXML, and marks each note right, wrong, missed, early or late, with repeats, trills and octave lines.">
+<meta name="claude:search" content="Apollo, a music learning app for piano that listens through the microphone and checks what is played, in English and Portuguese. Today builds a daily plan and shows four weeks of progress. Learn teaches sheet music reading in nine topics. Scales covers intervals, key signatures with the circle of fifths, major, minor, harmonic and melodic scales and the modes, with fingerings, both hands and set tempo. Chords covers triads, inversions, sevenths, the chords of each scale and progressions. Styles teaches jazz, blues and samba with history, rhythm, harmony, listening and sources. Songs keeps a library of chord charts from files or Google Drive, with practice sessions and played songs. Practise reads sheet music from PDF files, scans and MusicXML, and marks each note right, wrong, missed, early or late, with repeats, trills and octave lines.">
 <link rel="stylesheet" href="fonts.css">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -96,13 +96,29 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
 .lamps{display:flex;gap:10px;align-items:center}.lamps i{width:20px;height:20px;border-radius:50%;border:2px solid var(--soft)}.lamps .lit{background:var(--btn);border-color:var(--btn)}.lamps .lit:first-child{background:var(--wrong);border-color:var(--wrong)}
 #l-meter{max-width:280px;height:6px}#l-status{min-height:1.6em;font-size:20px;margin:8px 0}#l-title{padding-top:20px}
 .keys button.white{border-radius:0 0 4px 4px}
+.styles{padding-top:20px}.styles .take{width:fit-content;max-width:100%;margin-bottom:12px}.tag{display:inline-block;font-size:14px;border:1px solid var(--soft);border-radius:4px;padding:1px 8px;margin-bottom:8px}
+.readmark{padding-top:16px;margin:0}.plainlink{border:0;padding:8px 0;text-decoration:underline;text-underline-offset:3px;font-weight:600;text-align:left}
+.extra{padding:20px 0;border-top:1px solid var(--line)}h3{font:400 24px/1.2 "Libre Caslon Display",Georgia,serif;margin:0 0 8px}h4{font-size:17px;margin:20px 0 8px}
+.self{list-style:none;padding:0}.self p{margin:0}.sources{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px 32px}.sources li{display:grid;gap:2px;align-content:start;margin:0;overflow-wrap:anywhere}.sources a,#songs a,.extra a{color:inherit}.sources strong{font-size:17px}.when{color:var(--soft);font-size:15px}
+.said{min-height:1.5em;margin:12px 0 0;font-weight:600}.said:empty{min-height:0;margin:0}.warn{border-left:4px solid var(--wrong);padding:4px 0 4px 12px}.pad{padding-top:12px}.big-empty{font-size:20px;padding:24px 0 8px}.by{font-size:20px;margin:0}
+.bar input[type=search]{width:100%;max-width:340px;flex:1 1 220px}.filters{align-items:end}.filters label{display:grid;gap:2px;font-size:14px;color:var(--soft);align-items:start}.filters select{color:var(--ink);max-width:200px}
+.songs{list-style:none;padding:0;margin:0 0 16px}.songs li{margin:0;border-bottom:1px solid var(--line)}.songs li>button{width:100%;border:0;border-radius:0;text-align:left;font-weight:400;display:grid;gap:2px;padding:12px 4px}.songs li>button:hover{background:light-dark(#f8f0f1,#2a181b)}.songs span{font-size:15px}.songs strong{font-size:19px;overflow-wrap:anywhere}.songs li.two{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center;justify-content:space-between;padding:12px 4px}.songs li.two>button{width:auto;border:1px solid var(--line);border-radius:6px;padding:8px 16px;font-weight:600}.songs li.two>div:first-child{display:grid;gap:2px;flex:1 1 260px}.songs .two .bar{padding:0}
+.field{display:grid;gap:4px;margin-bottom:12px}.field>span{font-size:14px;font-weight:600;color:var(--soft)}.field input,.field select,textarea{width:100%;font:16px/1.4 Figtree,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}textarea{resize:vertical}.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 20px;margin-top:12px}
+.chart-text{font:15px/21px ui-monospace,Menlo,Consolas,monospace!important;white-space:pre;overflow-x:auto}.review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:8px 32px}.doubts ul{margin-bottom:12px}.doubts li{margin:0}.doubts button{font-weight:400;font-size:15px}
+.panel{border:1px solid var(--line);border-radius:8px;padding:16px;margin:12px 0}.panel .bar{padding:0}.quiet{border-color:transparent;color:var(--soft)}
+.chart{padding:8px 0 16px;font-size:18px}.chart section{margin-bottom:20px}.chart h4{margin:0 0 6px;font-size:16px;color:var(--soft)}.chart p{margin:0 0 6px}.chart .aside{color:var(--soft);font-size:15px}.chart pre,.pages pre{overflow-x:auto;font:14px/1.4 ui-monospace,Menlo,Consolas,monospace;margin:0 0 8px}.blank{height:14px}
+.over{margin-bottom:8px}.word{display:inline-flex;vertical-align:bottom;max-width:100%}.syl{display:inline-flex;flex-direction:column;align-items:flex-start}.lyric{white-space:pre-wrap;overflow-wrap:anywhere}
+.ch{font:700 18px/26px Figtree,sans-serif;min-height:32px;padding:3px 5px;margin:0 2px 0 -5px;border:0;border-radius:4px;color:light-dark(#7a1626,#f0a9b5);background:none;white-space:nowrap}.ch.same{font-weight:400}.ch.gap{visibility:hidden}.ch.sign{color:var(--soft);font-weight:400}.ch.strange{color:light-dark(#b4430a,#ffa37a);text-decoration:underline dashed;text-underline-offset:4px}button.ch:hover{background:light-dark(#f3e3e5,#4a2229)}.ch.good::after{content:" ✓"}.ch.bad::after{content:" ✕"}.ch.now{background:var(--btn);color:var(--btnink)}
+.row{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:8px;padding-left:5px}.bars{display:grid;grid-template-columns:repeat(4,1fr);border-left:2px solid var(--soft);margin-bottom:10px}.cell{border-right:2px solid var(--soft);padding:6px 4px 6px 10px;display:flex;flex-wrap:wrap;gap:2px 10px;min-height:46px;align-items:center}.cell.from{border-left:5px double var(--ink)}.cell.to{border-right:5px double var(--ink)}@media(max-width:560px){.bars:has(.cell:nth-child(3)){grid-template-columns:repeat(2,1fr)}}
+.dock{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}.dock .status{margin:0}.dock .status:empty{display:none}.dock .keys{height:84px;margin:6px 0 0}.dock .bar{padding-block:8px 4px}.chordpanel{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;min-height:44px}.chordpanel strong{font-size:22px}@media(max-width:560px){.dock .bar{gap:6px}.dock button:not(.black,.white){padding-inline:10px;font-size:15px}.dock .keys{height:64px}}@media(max-height:560px){.dock{position:static}}
+.sessions{list-style:none;padding:0}.sessions li{display:flex;justify-content:space-between;align-items:start;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;margin:0}.sessions div{display:grid}.sessions div span{color:var(--soft);overflow-wrap:anywhere}.pages{max-height:70vh;overflow:auto}.pages canvas{display:block;width:100%;height:auto;margin-bottom:8px;background:#fff}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <h1>Apollo</h1>
-  <nav class="views"><button id="v-today" data-w="today"></button><button id="v-learn" data-w="learn"></button><button id="v-scales" data-w="scales"></button><button id="v-chords" data-w="chords"></button><button id="v-practice" data-w="practice"></button></nav>
+  <nav class="views"><button id="v-today" data-w="today"></button><button id="v-learn" data-w="learn"></button><button id="v-scales" data-w="scales"></button><button id="v-chords" data-w="chords"></button><button id="v-styles" data-w="styles"></button><button id="v-songs" data-w="songs"></button><button id="v-practice" data-w="practice"></button></nav>
   <div class="lang" role="group" aria-label="Language / Idioma"><button id="en" lang="en">English</button> <button id="pt" lang="pt-BR">Português</button></div>
   <div class="pieces" id="pieces"></div><input id="file" type="file" accept=".pdf,.mxl,.xml,.musicxml,.json,application/pdf" multiple hidden>
 </div></header>
@@ -130,6 +146,7 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
     </div>
   </main>
 </div>
+<div id="songs" hidden><main class="wrap" id="songs-box"></main></div>
 <div id="practice" hidden>
 <div class="sheet"><div class="wrap"><div id="score"></div></div></div>
 <main class="wrap">
@@ -179,11 +196,17 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
 <script src="vexflow-bravura.js"></script>
 <script src="listen.js"></script>
 <script src="reader.js"></script>
+<script src="config.js"></script>
 <script src="core.js"></script>
 <script src="lessons.js"></script>
 <script src="scales.js"></script>
 <script src="chords.js"></script>
+<script src="chordchart.js"></script>
+<script src="sources.js"></script>
+<script src="genres.js"></script>
+<script src="drive.js"></script>
 <script src="practice.js"></script>
+<script src="songs.js"></script>
 <script src="learn.js"></script>
 </body>
 </html>

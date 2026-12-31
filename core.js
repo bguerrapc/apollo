@@ -197,10 +197,22 @@ window.Apolo = (() => {
   };
   A.now = () => ctx.currentTime;
 
+  /** A store of records on this device, each with an `id`. run(kind, f) hands f the store and answers with its result. */
+  A.records = (name, store) => ({
+    open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore(store, { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
+    async run(kind, f) { const d = await this.open(); return new Promise((ok, no) => { const x = d.transaction(store, kind), r = f(x.objectStore(store)); x.oncomplete = () => ok(r.result); x.onerror = x.onabort = () => no(x.error); }); }
+  });
+  let pdfjs;
+  /** Open a PDF. The reader is loaded the first time it is needed. */
+  A.openPdf = async bytes => {
+    if (!pdfjs) { pdfjs = await import('./pdf.min.js'); pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', document.baseURI).href; A.pdfOps = pdfjs.OPS; }
+    return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false, verbosity: 0, fontExtraProperties: true }).promise;
+  };
+
   /** Save a file, through the host page where it is needed and as an ordinary download elsewhere. */
   A.saveFile = async (filename, text) => {
     if (window.claude && claude.use) { const d = await claude.use('downloads'); if (d) return d.save({ filename, data: text }); throw new Error('no downloads'); }
-    const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    const a = el('a'); a.href = URL.createObjectURL(text instanceof Blob ? text : new Blob([text], { type: 'application/json' })); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
   return A;
 })();

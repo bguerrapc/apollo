@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apollo: Google Drive</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark}body{margin:0;padding:32px 20px;font:17px/1.5 Figtree,system-ui,sans-serif;background:light-dark(#fff,#1c1012);color:light-dark(#241013,#f8eeee)}
+main{max-width:480px;margin:auto}h1{font:400 34px/1.1 "Libre Caslon Display",Georgia,serif;margin:0 0 12px}
+button{font:600 17px Figtree,system-ui,sans-serif;min-height:48px;padding:8px 20px;border:0;border-radius:6px;background:light-dark(#7a1626,#f0c4cb);color:light-dark(#fff,#3b0a13);cursor:pointer}button:disabled{opacity:.5}
+</style>
+</head>
+<body>
+<main><h1 id="h"></h1><p id="text"></p><button id="go" disabled></button><p id="status" role="status"></p></main>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* Opens Google's file chooser. Google gives Apollo access to the chosen file only (the "drive.file" permission), and the pass is forgotten when this page closes. */
+{
+  const q = new URLSearchParams(location.search), pt = q.get('lang') === 'pt', $ = id => document.getElementById(id), tx = (en, br) => pt ? br : en, G = (window.APOLLO_CONFIG || { google: {} }).google;
+  const line = new BroadcastChannel('apollo-drive'), send = m => line.postMessage({ id: q.get('id'), ...m }), say = t => { $('status').textContent = t; };
+  document.documentElement.lang = pt ? 'pt-BR' : 'en';
+  $('h').textContent = tx('Choose a file from Google Drive', 'Escolha um arquivo do Google Drive');
+  $('text').textContent = tx('Google asks you to sign in and shows your files. Apollo can open only the file you choose, and changes nothing in your Drive.', 'O Google pede para você entrar e mostra seus arquivos. O Apollo só pode abrir o arquivo que você escolher e não altera nada no seu Drive.');
+  $('go').textContent = tx('Choose a file', 'Escolher arquivo');
+  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.append(s); });
+  const WORD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', DOC = 'application/vnd.google-apps.document';
+  const TROUBLE = { 401: ['auth', 'The sign-in expired. Choose the file again.', 'O acesso expirou. Escolha o arquivo de novo.'], 403: ['auth', 'Google did not give access to this file.', 'O Google não deu acesso a este arquivo.'], 404: ['gone', 'This file is no longer there.', 'Este arquivo não está mais lá.'] };
+  let token = '';
+  async function fetchFile(d) {
+    say(tx('Getting the file.', 'Baixando o arquivo.'));
+    const id = encodeURIComponent(d.id), isDoc = d.mimeType === DOC; if (/^application\/vnd\.google-apps\./.test(d.mimeType) && !isDoc) { say(tx('Apollo cannot read this kind of file. Choose a document, a PDF or a text file.', 'O Apollo não lê este tipo de arquivo. Escolha um documento, um PDF ou um arquivo de texto.')); return; }
+    const r = await fetch(`https://www.googleapis.com/drive/v3/files/${id}${isDoc ? '/export?mimeType=' + encodeURIComponent(WORD) : '?alt=media'}`, { headers: { Authorization: 'Bearer ' + token } });
+    if (!r.ok) { const t = TROUBLE[r.status] || ['offline', 'Google Drive did not answer. Try again.', 'O Google Drive não respondeu. Tente de novo.']; if (r.status === 401) token = ''; say(tx(t[1], t[2])); return; }
+    send({ file: { id: d.id, name: d.name, mime: d.mimeType, url: /^https:\/\//.test(d.url || '') ? d.url : '', modified: d.lastEditedUtc ? new Date(d.lastEditedUtc).toISOString() : '', bytes: await r.arrayBuffer() } });
+    say(tx('Done. Back to Apollo.', 'Pronto. De volta ao Apollo.')); setTimeout(() => window.close(), 400);
+  }
+  function choose() {
+    const P = google.picker, view = new P.DocsView(P.ViewId.DOCS).setIncludeFolders(true).setSelectFolderEnabled(false);
+    const b = new P.PickerBuilder().addView(view).setOAuthToken(token).setDeveloperKey(G.apiKey).setLocale(pt ? 'pt-BR' : 'en').setCallback(r => { if (r.action === P.Action.PICKED) fetchFile(r.docs[0]).catch(() => say(tx('Google Drive did not answer. Check the connection and try again.', 'O Google Drive não respondeu. Verifique a conexão e tente de novo.'))); });
+    if (G.appId) b.setAppId(G.appId); b.build().setVisible(true);
+  }
+  (async () => {
+    if (!G.clientId || !G.apiKey) { say(tx('Google Drive is not set up on this site yet.', 'O Google Drive ainda não está configurado neste site.')); return; }
+    try { await Promise.all([load('https://accounts.google.com/gsi/client'), load('https://apis.google.com/js/api.js')]); await new Promise((ok, no) => gapi.load('picker', { callback: ok, onerror: no })); } catch { say(tx('Google could not be reached. Check the connection, or add the file from this device.', 'Não foi possível falar com o Google. Verifique a conexão ou adicione o arquivo deste aparelho.')); return; }
+    const client = google.accounts.oauth2.initTokenClient({ client_id: G.clientId, scope: 'https://www.googleapis.com/auth/drive.file', callback: r => { if (r.error || !r.access_token) { say(tx('Access was not given. Press the button to try again.', 'O acesso não foi dado. Aperte o botão para tentar de novo.')); return; } token = r.access_token; choose(); }, error_callback: () => say(tx('The Google window was closed. Press the button to try again.', 'A janela do Google foi fechada. Aperte o botão para tentar de novo.')) });
+    $('go').disabled = false; $('go').onclick = () => { say(''); if (token) choose(); else client.requestAccessToken(); };
+  })();
+  addEventListener('pagehide', () => send({ code: 'cancel' }));
+}
+</script>
+</body>
+</html>
