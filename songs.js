@@ -290,7 +290,7 @@ window.ApolloSongs = (() => {
   }
 
   // ---------- backup ----------
-  const to64 = bytes => { const b = new Uint8Array(bytes); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); }, from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  const { to64, from64 } = Apolo;
   /** Everything about the songs, with the original files while they fit. */
   async function backup() { await ready; const files = {}; let room = 25e6; for (const s of songs) for (const v of s.versions) if (v.file && v.file.size <= room) { const f = await original(v.id); if (f && f.bytes) { files[v.id] = { name: f.name, type: f.type, data: to64(f.bytes) }; room -= v.file.size; } } return { list: songs, files }; }
   async function restore(d) {
@@ -306,9 +306,11 @@ window.ApolloSongs = (() => {
     if (!hidden()) draw();
   }
 
+  async function clear() { await ready; quiet(); songs = []; draft = queue = told = null; at = { v: 'list' }; await DB.run('readwrite', d => d.clear()); await FILES.run('readwrite', d => d.clear()); if (!hidden()) draw(); }
+
   Apolo.leave.songs = quiet;
   return {
-    ready, show() { ready.then(() => { if (!hidden()) draw(); }); }, open(id) { chosen = 0; told = null; at = { v: 'song', id }; }, home() { if (at.v !== 'edit') at = { v: 'list' }; told = null; }, backup, restore, chart: drawChart,
+    ready, show() { ready.then(() => { if (!hidden()) draw(); }); }, open(id) { chosen = 0; told = null; at = { v: 'song', id }; }, home() { if (at.v !== 'edit') at = { v: 'list' }; told = null; }, backup, restore, clear, count: () => songs.length, chart: drawChart,
     ofGenre: g => songs.filter(s => ApolloGenres.byName(s.genre) === g), has: text => songs.find(s => s.versions.some(v => sameText(v.text, text))),
     /** Add one of Apollo's own practice charts. */
     async addChart(c, genre) { await ready; const old = this.has(c.text); if (old) return old.id; const { meta } = K.parse(c.text), s = { id: uid(), ...tidy({ ...meta, title: c.title, genre, status: 'new' }), added: Date.now(), sessions: [], versions: [{ id: uid(), name: '', text: c.text, state: 'verified', source: { kind: 'apollo', name: '', url: '', when: Date.now() }, file: null }] }; await keep(s); return s.id; }

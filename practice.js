@@ -419,7 +419,7 @@ function choose(p) {
 }
 function setRange(a, b) {
   const n = current.measures.length; a = Math.min(n, Math.max(1, Math.round(a) || 1)); b = Math.min(n, Math.max(a, Math.round(b) || a));
-  from = current.from = a; to = current.to = b; save(current); reset(); draw(); drawKeys(); refresh();
+  const same = current.from === a && current.to === b; from = current.from = a; to = current.to = b; if (!same) save(current); reset(); draw(); drawKeys(); refresh();
 }
 function line(step) { // whole line before or after the one shown
   const ms = current.measures, k = step > 0 ? ms[to - 1].system + (to < ms.length && ms[to].system === ms[to - 1].system ? 0 : 1) : ms[from - 1].system - (from > 1 && ms[from - 2].system === ms[from - 1].system ? 0 : 1);
@@ -450,18 +450,35 @@ Apolo.practiceInfo = () => {
 };
 Apolo.openPiece = (name, bar) => { const s = sheets.find(q => q.name === name); if (!s) return; choose(s); if (bar) setRange(bar, bar); };
 Apolo.leave.practice = () => { reset(); refresh(); };
-// what the backup file holds for this part: results and corrections, not the PDFs themselves
+// what the backup file holds for this part: results, corrections and the sheet music itself, while it fits
+const ROOM = 120e6, { to64, from64 } = Apolo;
 Apolo.practiceBackup = {
-  save: () => ({ results, pieces: sheets.map(s => ({ name: s.name, size: s.bytes.byteLength, edits: s.edits })) }),
-  load(d) {
-    const seen = new Set(results.map(r => r.when)); results = [...results, ...(d.results || []).filter(r => r && Array.isArray(r.marks) && Array.isArray(r.off) && !seen.has(r.when))].sort((a, b) => a.when - b.when); store.set('results', results);
-    waiting = (d.pieces || []).filter(p => p && p.edits && typeof p.edits === 'object'); store.set('waiting', waiting);
-    for (const s of sheets) restoreEdits(s); reset(); draw(); refresh();
-  }
+  async save() {
+    await ready; const kept = await db.run('readonly', o => o.getAll()).catch(() => []), all = [...kept.filter(k => !sheets.some(s => s.id === k.id)), ...sheets]; let room = ROOM; const left = [];
+    const pieces = all.map(s => {
+      const size = s.bytes.byteLength, p = { id: s.id, name: s.name, size, edits: s.edits || {} }; if (size > room) { left.push(s.name); return p; } room -= size;
+      const reading = kept.includes(s) ? s.reading : s.approx && !s.xml ? s.reading : null; return { ...p, data: to64(s.bytes), ...(reading ? { reading } : {}), ...(s.from ? { from: s.from, to: s.to } : {}) };
+    });
+    return { results, pieces: [...pieces, ...waiting.filter(w => !pieces.some(p => p.size === w.size))], left };
+  },
+  async load(d) {
+    await ready; const seen = new Set(results.map(r => r.when)); results = [...results, ...(d.results || []).filter(r => r && Array.isArray(r.marks) && Array.isArray(r.off) && !seen.has(r.when))].sort((a, b) => a.when - b.when); store.set('results', results);
+    const list = (Array.isArray(d.pieces) ? d.pieces : []).filter(p => p && p.edits && typeof p.edits === 'object'), n = v => Number.isInteger(v) && v > 0;
+    for (const p of list) {
+      if (typeof p.data !== 'string' || sheets.some(s => s.id === p.id || s.bytes.byteLength === p.size && s.name === p.name)) continue;
+      const raw = { id: Number.isFinite(p.id) ? p.id : Date.now() + Math.random(), name: String(p.name || ''), bytes: from64(p.data), reading: validReading(p.reading) ? p.reading : null, edits: Object.fromEntries(Object.entries(p.edits).filter(([k, v]) => /^\d+:\d+$/.test(k) && (v === 'x' || Number.isFinite(v)))), ...(n(p.from) && n(p.to) && p.from <= p.to ? { from: p.from, to: p.to } : {}) };
+      // kept first, so that a piece that cannot be drawn here is still not lost
+      await db.run('readwrite', o => o.put(raw)).catch(() => {}); try { const s = await prepare({ ...raw }); if (s.measures && s.to > s.measures.length) delete s.from, delete s.to; sheets.push(s); } catch (e) { console.error(e); }
+    }
+    waiting = [...waiting, ...list.filter(p => !sheets.some(s => s.bytes.byteLength === p.size && s.id === p.id)).map(({ name, size, edits }) => ({ name, size, edits }))].filter((p, i, a) => a.findIndex(q => q.size === p.size) === i); store.set('waiting', waiting);
+    for (const s of [...sheets]) restoreEdits(s); reset(); drawPieces(); if (sheets.length && current === 0) choose(sheets.at(-1)); else draw(); refresh(); dispatchEvent(new Event('apolo-pieces'));
+  },
+  async clear() { await ready; reset(); results = []; waiting = []; store.set('results', results); store.set('waiting', waiting); sheets = []; await db.run('readwrite', o => o.clear()); drawPieces(); choose(0); },
+  get ready() { return ready; }, any: () => !!(results.length || sheets.length || waiting.length)
 };
 addEventListener('apolo-practice', () => { drawKeys(); refresh(); });
 say(() => t().idle); relabel();
-(async () => {
+const ready = (async () => {
   try {
     const saved = await db.run('readonly', o => o.getAll());
     for (const s of saved) { try { sheets.push(await prepare(s)); } catch (e) { console.error(e); } }

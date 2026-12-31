@@ -3,7 +3,10 @@
 window.Apolo = (() => {
   const $ = id => document.getElementById(id);
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('apolo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('apolo.' + k, JSON.stringify(v)); } catch { /* storage is off */ } } };
+  // Work worth keeping: a change to any of these, or to a saved piece or song, means the copy in Drive is behind.
+  const WORK = ['learn', 'log', 'results', 'waiting', 'sources', 'cents']; let quiet = 0;
+  const changed = () => { if (quiet) return; try { localStorage.setItem('apolo-dirty', Date.now() + '-' + Math.random()); } catch { /* storage is off */ } dispatchEvent(new Event('apolo-changed')); };
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('apolo.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { const now = JSON.stringify(v), was = localStorage.getItem('apolo.' + k); if (now === was) return; localStorage.setItem('apolo.' + k, now); if (WORK.includes(k)) changed(); } catch { /* storage is off */ } } };
   const NAMES = { en: 'C C♯ D E♭ E F F♯ G A♭ A B♭ B'.split(' '), pt: 'Dó Dó♯ Ré Mi♭ Mi Fá Fá♯ Sol Lá♭ Lá Si♭ Si'.split(' ') };
   const LETTER = { en: { c: 'C', d: 'D', e: 'E', f: 'F', g: 'G', a: 'A', b: 'B' }, pt: { c: 'Dó', d: 'Ré', e: 'Mi', f: 'Fá', g: 'Sol', a: 'Lá', b: 'Si' } };
   const STEP = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 }, SIGN = { '': 0, '#': 1, b: -1, n: 0, '##': 2, bb: -2 };
@@ -200,7 +203,7 @@ window.Apolo = (() => {
   /** A store of records on this device, each with an `id`. run(kind, f) hands f the store and answers with its result. */
   A.records = (name, store) => ({
     open() { return this.p || (this.p = new Promise((ok, no) => { const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore(store, { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); })); },
-    async run(kind, f) { const d = await this.open(); return new Promise((ok, no) => { const x = d.transaction(store, kind), r = f(x.objectStore(store)); x.oncomplete = () => ok(r.result); x.onerror = x.onabort = () => no(x.error); }); }
+    async run(kind, f) { const still = quiet; const d = await this.open(); return new Promise((ok, no) => { const x = d.transaction(store, kind), r = f(x.objectStore(store)); x.oncomplete = () => { if (kind === 'readwrite' && !still) changed(); ok(r.result); }; x.onerror = x.onabort = () => no(x.error); }); }
   });
   let pdfjs;
   /** Open a PDF. The reader is loaded the first time it is needed. */
@@ -208,6 +211,12 @@ window.Apolo = (() => {
     if (!pdfjs) { pdfjs = await import('./pdf.min.js'); pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', document.baseURI).href; A.pdfOps = pdfjs.OPS; }
     return pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false, verbosity: 0, fontExtraProperties: true }).promise;
   };
+
+  A.to64 = bytes => { const b = new Uint8Array(bytes); let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode(...b.subarray(i, i + 32768)); return btoa(s); };
+  A.from64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  /** Work done by f does not count as a change made by the learner. */
+  A.quietly = async f => { quiet++; try { return await f(); } finally { quiet--; } };
+  A.changed = changed;
 
   /** Save a file, through the host page where it is needed and as an ordinary download elsewhere. */
   A.saveFile = async (filename, text) => {

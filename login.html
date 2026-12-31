@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apollo</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;font:17px/1.5 Figtree,system-ui,sans-serif;background:light-dark(#fff,#1c1012);color:light-dark(#241013,#f8eeee)}
+header{background:#7a1626;color:#fff;padding:40px 20px 28px}header>div,main{max-width:480px;width:100%;margin:auto}main{max-width:520px;padding:28px 20px 48px;margin-top:0}[hidden]{display:none!important}
+h1{font:400 clamp(48px,14vw,68px)/1 "Libre Caslon Display",Georgia,serif;margin:0 0 8px}header p{margin:0;color:#f8dfe3}h2{font:400 30px/1.15 "Libre Caslon Display",Georgia,serif;margin:0 0 8px}p{margin:0 0 16px}
+button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;font:600 17px Figtree,system-ui,sans-serif;min-height:52px;padding:8px 20px;border:1px solid light-dark(#8d7a7d,#8d7a7d);border-radius:6px;background:transparent;color:inherit;cursor:pointer;margin-bottom:12px}
+button:focus-visible{outline:3px solid #e79aa6;outline-offset:2px}button:disabled{opacity:.5;cursor:default}#go{background:#fff;color:#1f1f1f;border-color:#747775}#go svg{flex:none}
+#other{min-height:44px;border:0;text-decoration:underline;font-weight:400}#status{min-height:1.5em;margin-top:4px}.small{font-size:15px;color:light-dark(#6d5559,#c9b3b6)}
+.lang{display:flex;gap:4px;margin-bottom:28px}.lang button{width:auto;min-height:44px;margin:0;font-size:16px;border-color:#ffffff55;color:#fff}.lang [aria-pressed=true]{background:#fff;color:#7a1626}
+</style>
+</head>
+<body>
+<header><div><div class="lang" role="group" aria-label="Language / Idioma"><button id="en" lang="en">English</button><button id="pt" lang="pt-BR">Português</button></div><h1>Apollo</h1><p id="sub"></p></div></header>
+<main><h2 id="h"></h2><p id="text"></p>
+<button id="go" disabled><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span></span></button>
+<button id="other" hidden></button><button id="skip"></button><p id="status" role="status"></p><p id="fine" class="small"></p></main>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* The sign-in page. Google asks for the email and password in its own window and gives Apollo a pass that lasts an hour, for the files Apollo makes and no others.
+   The pass stays in this tab. This page is apart from the app because the app's page is closed off, for the scan reader, and Google's window cannot answer there. */
+{
+  const $ = id => document.getElementById(id), G = (window.APOLLO_CONFIG || { google: {} }).google, DRIVE = 'https://www.googleapis.com/auth/drive.file', read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+  const again = new URLSearchParams(location.search).get('again') === '1', me = read('apolo-account', null);
+  const T = {
+    en: { sub: 'Sheet music, scales and chords at your piano', h: again ? 'Sign in again to save' : me ? `Welcome back${me.name ? ', ' + me.name : ''}` : 'Sign in', text: again ? 'Google signs you out of Apollo after an hour. Your changes are safe on this device.' : 'Google asks for your email and password. Apollo then opens your sheet music, chords and progress from your Google Drive, on any device.', go: 'Sign in with Google', other: 'Use another account', skip: me ? 'Open what is on this device' : 'Continue without signing in', fine: 'Apollo never sees your password. It can open only its own backup file and files you choose, not the rest of your Drive.', wait: 'Opening Apollo.', closed: 'The Google window was closed. Press the button to try again.', blocked: 'The browser blocked the Google window. Allow pop-ups for this site and try again.', no: 'Access was not given, so Apollo cannot reach your saved file. Press the button to try again.', net: 'Google could not be reached. Check the connection, or continue without signing in.', off: 'Sign-in is not set up on this site yet.' },
+    pt: { sub: 'Partituras, escalas e acordes no seu piano', h: again ? 'Entre de novo para salvar' : me ? `Que bom ver você${me.name ? ', ' + me.name : ''}` : 'Entrar', text: again ? 'O Google encerra o acesso ao Apollo depois de uma hora. Suas mudanças estão seguras neste aparelho.' : 'O Google pede seu e-mail e sua senha. Depois, o Apollo abre suas partituras, acordes e progresso do seu Google Drive, em qualquer aparelho.', go: 'Entrar com o Google', other: 'Usar outra conta', skip: me ? 'Abrir o que está neste aparelho' : 'Continuar sem entrar', fine: 'O Apollo nunca vê sua senha. Ele só pode abrir o próprio arquivo de cópia e os arquivos que você escolher, não o resto do seu Drive.', wait: 'Abrindo o Apollo.', closed: 'A janela do Google foi fechada. Aperte o botão para tentar de novo.', blocked: 'O navegador bloqueou a janela do Google. Permita pop-ups neste site e tente de novo.', no: 'O acesso não foi dado, então o Apollo não consegue chegar ao seu arquivo. Aperte o botão para tentar de novo.', net: 'Não foi possível falar com o Google. Verifique a conexão ou continue sem entrar.', off: 'O acesso com o Google ainda não está configurado neste site.' }
+  };
+  let lang = read('apolo.lang', /^pt/i.test(navigator.language) ? 'pt' : 'en'), said = '';
+  const say = k => { said = k; $('status').textContent = k ? T[lang][k] : ''; };
+  const draw = () => { const t = T[lang]; document.documentElement.lang = lang === 'pt' ? 'pt-BR' : 'en'; for (const k of ['sub', 'h', 'text', 'other', 'skip', 'fine']) $(k).textContent = t[k]; $('go').querySelector('span').textContent = t.go; $('other').hidden = !me || again; for (const l of ['en', 'pt']) $(l).setAttribute('aria-pressed', l === lang); say(said); };
+  for (const l of ['en', 'pt']) $(l).onclick = () => { lang = l; try { localStorage.setItem('apolo.lang', JSON.stringify(l)); } catch { /* storage is off */ } draw(); };
+  const enter = (how, pass) => { try { sessionStorage.setItem('apolo-in', how); if (pass) { sessionStorage.setItem('apolo-pass', JSON.stringify(pass)); if (!again) sessionStorage.setItem('apolo-then', 'open'); } } catch { /* storage is off */ } say('wait'); location.replace('./'); };
+  $('skip').onclick = () => { try { if (again) sessionStorage.removeItem('apolo-then'); } catch { /* storage is off */ } enter('guest'); }; draw();
+  (async () => {
+    if (!G.clientId) { say('off'); return; }
+    try { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.onload = ok; s.onerror = no; document.head.append(s); }); } catch { say('net'); return; }
+    const client = google.accounts.oauth2.initTokenClient({ client_id: G.clientId, scope: DRIVE, include_granted_scopes: false, callback: r => { if (r.error || !r.access_token || !(r.scope || '').split(' ').includes(DRIVE)) { say('no'); return; } enter('google', { token: r.access_token, until: Date.now() + (r.expires_in || 3600) * 1000 - 6e4 }); }, error_callback: e => say(e && e.type === 'popup_failed_to_open' ? 'blocked' : 'closed') });
+    const ask = known => { say(''); client.requestAccessToken(known && me ? { prompt: '', ...(me.email ? { login_hint: me.email } : {}) } : { prompt: 'select_account' }); };
+    $('go').disabled = $('other').disabled = false; $('go').onclick = () => ask(true); $('other').onclick = () => ask(false);
+  })();
+}
+</script>
+</body>
+</html>

@@ -51,5 +51,5 @@ Answer with JSON only, no other text: [{"title","by","publisher","year","type":"
   const search = async (genre, topic, words, lang, level) => window.claude && claude.use ? await askClaude(genre, topic, words, lang, level) : catalogue(genre, topic, words, lang);
   /** Places worth searching by hand. */
   const places = (genre, words, lang) => { const q = encodeURIComponent([genre, words].filter(Boolean).join(' ')); return [['Library of Congress', `https://www.loc.gov/search/?q=${q}`], ['Europeana', `https://www.europeana.eu/en/search?query=${q}`], ['SciELO', `https://search.scielo.org/?q=${q}&lang=${lang}`]]; };
-  return { LIST, get kept() { return kept; }, save, drop, search, places, byId: id => LIST.find(r => r.id === id), merge(list) { for (const r of list || []) if (r && web(r.url) && typeof r.title === 'string') save(r); } };
+  return { LIST, get kept() { return kept; }, save, drop, search, places, byId: id => LIST.find(r => r.id === id), merge(list) { for (const r of list || []) if (r && web(r.url) && typeof r.title === 'string') save(r); }, clear() { kept = []; store.set('sources', kept); } };
 })();

@@ -6,6 +6,8 @@
 <title>Apollo</title>
 <meta name="claude:search" content="Apollo, a music learning app for piano that listens through the microphone and checks what is played, in English and Portuguese. Today builds a daily plan and shows four weeks of progress. Learn teaches sheet music reading in nine topics. Scales covers intervals, key signatures with the circle of fifths, major, minor, harmonic and melodic scales and the modes, with fingerings, both hands and set tempo. Chords covers triads, inversions, sevenths, the chords of each scale and progressions. Styles teaches jazz, blues and samba with history, rhythm, harmony, listening and sources. Songs keeps a library of chord charts from files or Google Drive, with practice sessions and played songs. Practise reads sheet music from PDF files, scans and MusicXML, and marks each note right, wrong, missed, early or late, with repeats, trills and octave lines.">
 <link rel="stylesheet" href="fonts.css">
+<script src="config.js"></script>
+<script src="gate.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -112,7 +114,10 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
 .row{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:8px;padding-left:5px}.bars{display:grid;grid-template-columns:repeat(4,1fr);border-left:2px solid var(--soft);margin-bottom:10px}.cell{border-right:2px solid var(--soft);padding:6px 4px 6px 10px;display:flex;flex-wrap:wrap;gap:2px 10px;min-height:46px;align-items:center}.cell.from{border-left:5px double var(--ink)}.cell.to{border-right:5px double var(--ink)}@media(max-width:560px){.bars:has(.cell:nth-child(3)){grid-template-columns:repeat(2,1fr)}}
 .dock{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:8px 0 calc(4px + env(safe-area-inset-bottom));z-index:2}.dock .status{margin:0}.dock .status:empty{display:none}.dock .keys{height:84px;margin:6px 0 0}.dock .bar{padding-block:8px 4px}.chordpanel{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;min-height:44px}.chordpanel strong{font-size:22px}@media(max-width:560px){.dock .bar{gap:6px}.dock button:not(.black,.white){padding-inline:10px;font-size:15px}.dock .keys{height:64px}}@media(max-height:560px){.dock{position:static}}
 .sessions{list-style:none;padding:0}.sessions li{display:flex;justify-content:space-between;align-items:start;gap:12px;border-bottom:1px solid var(--line);padding:8px 0;margin:0}.sessions div{display:grid}.sessions div span{color:var(--soft);overflow-wrap:anywhere}.pages{max-height:70vh;overflow:auto}.pages canvas{display:block;width:100%;height:auto;margin-bottom:8px;background:#fff}
-[hidden]{display:none!important}
+:is(#account,#account-note,#account-box) [hidden],:is(#account,#account-note)[hidden],#account-box [hidden]{display:none!important}
+#account{border-color:#ffffff55;color:#fff}
+#account-note{background:light-dark(#f3e3e5,#4a2229)}#account-note .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px}#account-note p{margin:0;flex:1 1 260px}[hidden]{display:none!important}
+dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1c1012b3}dialog .bar{padding-block:8px 0}dialog .check{align-items:flex-start;padding-block:8px}
 </style>
 </head>
 <body>
@@ -120,8 +125,11 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
   <h1>Apollo</h1>
   <nav class="views"><button id="v-today" data-w="today"></button><button id="v-learn" data-w="learn"></button><button id="v-scales" data-w="scales"></button><button id="v-chords" data-w="chords"></button><button id="v-styles" data-w="styles"></button><button id="v-songs" data-w="songs"></button><button id="v-practice" data-w="practice"></button></nav>
   <div class="lang" role="group" aria-label="Language / Idioma"><button id="en" lang="en">English</button> <button id="pt" lang="pt-BR">Português</button></div>
+  <button id="account" hidden></button>
   <div class="pieces" id="pieces"></div><input id="file" type="file" accept=".pdf,.mxl,.xml,.musicxml,.json,application/pdf" multiple hidden>
 </div></header>
+<div id="account-note" role="status" hidden><div class="wrap"><p></p><button></button></div></div>
+<dialog id="account-box" aria-labelledby="account-title"><h2 id="account-title"></h2><p id="account-text" role="status"></p><label class="check" id="account-shared" hidden><input type="checkbox"> <span></span></label><div class="bar" id="account-do"></div></dialog>
 <div id="today" hidden><main class="wrap">
   <h2 class="big" data-w="planTitle"></h2><p id="t-hint"></p>
   <ol id="t-list"></ol>
@@ -196,7 +204,6 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
 <script src="vexflow-bravura.js"></script>
 <script src="listen.js"></script>
 <script src="reader.js"></script>
-<script src="config.js"></script>
 <script src="core.js"></script>
 <script src="lessons.js"></script>
 <script src="scales.js"></script>
@@ -208,5 +215,6 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
 <script src="practice.js"></script>
 <script src="songs.js"></script>
 <script src="learn.js"></script>
+<script src="account.js"></script>
 </body>
 </html>

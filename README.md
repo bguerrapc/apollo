@@ -10,7 +10,7 @@ Learn to read sheet music and practise piano in the browser. Apollo listens to a
 - **Songs**: your own library of chord charts, from text, ChordPro, PDF, Word, OpenDocument or MusicXML files, on the device or in Google Drive. Hear the chords, check them at the piano, and record practice sessions.
 - **Practise**: add your own sheet music as a PDF or MusicXML file. Apollo reads it on your device, scans included, and marks every note you play: right, wrong, missed, early or late.
 
-Nothing you play or add leaves your device. There is no account and no server. To move to another device, save a backup file and open it there. It holds your progress, songs and practice sessions. Only two things use other services, and only when you ask: Google Drive, to open the file you choose, and the search in Styles, which sends the style and your words to [OpenAlex](https://openalex.org).
+There is no server. Your sheet music, songs, practice sessions and progress stay on your device and, if you sign in with Google, in one file in your own Google Drive, which Apollo opens on any device you sign in on. On the way out it asks "Save your progress?", and yes writes that file and saves a copy on the device. Without signing in, save a backup file and open it on the other device. Other services are used only when you ask: Google, to sign in and to open files from Drive, and the search in Styles, which sends the style and your words to [OpenAlex](https://openalex.org).
 
 ## Run it
 
@@ -32,18 +32,26 @@ After changing one of the large files listed under `FIXED` in `sw.js`, change th
 | `chordchart.js` | Reads chord symbols and chord sheets |
 | `songs.js` | The Songs view |
 | `drive.js`, `drive.html`, `config.js` | Opening a file from Google Drive |
+| `gate.js`, `login.html`, `account.js` | Signing in with Google, and the learner's file in Drive |
 | `practice.js` | The Practise view |
 | `sw.js` | Makes it work offline |
 
-## Google Drive
+## Sign-in and Google Drive
 
-Without this step, everything else works and people can still add files from their device. To turn on "Add from Google Drive" on your own site, all free:
+Without this step there is no sign-in page, and everything else works. To turn it on for your own site, all free:
 
-1. In the [Google Cloud console](https://console.cloud.google.com), create a project and enable the **Google Picker API** and the **Google Drive API**.
-2. Set up the OAuth consent screen with the scope `drive.file`. It gives access only to the files a person picks.
-3. Create an **OAuth client ID** of type "Web application". Add the address of your site, such as `https://yourname.github.io`, as an authorised JavaScript origin.
-4. Create an **API key**. Restrict it to your site's address and to the Google Picker API.
-5. Put the client ID, the key and the project number in `config.js`. These values are meant to be public. The restrictions protect them.
+1. In the [Google Cloud console](https://console.cloud.google.com), create a project and enable the **Google Drive API**.
+2. Set up the OAuth consent screen for **external** users, with the scope `drive.file`. It gives access only to files Apollo makes and files a person picks. Then publish the app ("In production"), or only the test users you list can sign in.
+3. Create an **OAuth client ID** of type "Web application". Add the address of your site without a path, such as `https://yourname.github.io`, as an authorised JavaScript origin.
+4. Put the client ID in `config.js`. The sign-in works from then on.
+
+To also turn on "Add from Google Drive" in Songs, enable the **Google Picker API**, create an **API key** restricted to your site's address and to that API, and put the key and the project number in `config.js`. All these values are meant to be public. The restrictions protect them. Do not put a client secret there: Apollo does not need one.
+
+How it behaves:
+
+- The file is called `Apollo backup.json` and starts in the root of My Drive. It can be renamed or moved, because Apollo finds it by a mark of its own.
+- If two devices changed something, their work is joined, and the newer version of each item wins.
+- Browsers do not let a page ask its own question when a tab is closed. They show their standard warning if something is unsaved, and Apollo's question waits behind it. Phones often show nothing, so unsaved changes stay on the device and Apollo offers to save them the next time.
 
 ## Add a style
 
