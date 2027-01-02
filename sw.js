@@ -1,7 +1,7 @@
 /* Keeps Apollo working offline. The newest version comes from the network; the saved copy answers when the network is slow or gone. */
-const CACHE = 'apollo-3';
+const CACHE = 'apollo-4';
 const FILES = ['./', 'index.html', 'fonts.css', 'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/libre-caslon-display-latin.woff2', 'fonts/libre-caslon-display-latin-ext.woff2',
-  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'vexflow-bravura.js', 'listen.js', 'reader.js', 'core.js', 'lessons.js', 'scales.js', 'chords.js', 'practice.js', 'learn.js', 'config.js', 'gate.js', 'account.js', 'login.html', 'chordchart.js', 'sources.js', 'genres.js', 'drive.js', 'songs.js', 'scan.js', 'scan/worker.js',
+  'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'vexflow-bravura.js', 'listen.js', 'reader.js', 'core.js', 'lessons.js', 'scales.js', 'chords.js', 'practice.js', 'learn.js', 'academy-lessons.js', 'academy-course.js', 'library-data.js', 'score.js', 'academy.js', 'config.js', 'gate.js', 'account.js', 'login.html', 'chordchart.js', 'sources.js', 'genres.js', 'drive.js', 'songs.js', 'scan.js', 'scan/worker.js',
   'piano.js', 'osmd.min.js', 'pdf.min.js', 'pdf.worker.min.js'];
 // These only change together with the name of the cache, so the saved copy is always good.
 // The reader for scans is large, so it is saved the first time it is used.

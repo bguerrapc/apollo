@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apollo</title>
-<meta name="claude:search" content="Apollo, a music learning app for piano that listens through the microphone and checks what is played, in English and Portuguese. Today builds a daily plan and shows four weeks of progress. Learn teaches sheet music reading in nine topics. Scales covers intervals, key signatures with the circle of fifths, major, minor, harmonic and melodic scales and the modes, with fingerings, both hands and set tempo. Chords covers triads, inversions, sevenths, the chords of each scale and progressions. Styles teaches jazz, blues and samba with history, rhythm, harmony, listening and sources. Songs keeps a library of chord charts from files or Google Drive, with practice sessions and played songs. Practise reads sheet music from PDF files, scans and MusicXML, and marks each note right, wrong, missed, early or late, with repeats, trills and octave lines.">
+<meta name="claude:search" content="Apollo, a music learning app for piano that listens through the microphone or a MIDI keyboard and checks what is played, in English and Portuguese. Today is a dashboard with a daily plan, a study planner, skills, levels and four weeks of progress. Piano Academy is a course in seven modules (musical literacy, rhythm, reading, piano basics, applied theory, technique, interpretation) with 56 lessons, exams, spaced reviews, achievements, a repertoire with study records, a library for the learner's own books tied to the lessons, and a teacher that answers questions. Scales covers intervals, key signatures with the circle of fifths, major, minor, harmonic and melodic scales and the modes, with fingerings, both hands and set tempo. Chords covers triads, inversions, sevenths, the chords of each scale and progressions. Styles teaches jazz, blues and samba with history, rhythm, harmony, listening and sources. Songs keeps a library of chord charts from files or Google Drive, with practice sessions and played songs. Practise reads sheet music from PDF files, scans, MusicXML and MIDI, with zoom, full screen, notes on passages and details of each note, and marks each note right, wrong, missed, early or late, with repeats, trills and octave lines.">
 <link rel="stylesheet" href="fonts.css">
 <script src="config.js"></script>
 <script src="gate.js"></script>
@@ -118,6 +118,23 @@ span.mark{text-align:center;line-height:36px}.ask{font:400 30px/1.25 "Libre Casl
 #account{border-color:#ffffff55;color:#fff}
 #account-note{background:light-dark(#f3e3e5,#4a2229)}#account-note .wrap{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding-block:8px}#account-note p{margin:0;flex:1 1 260px}[hidden]{display:none!important}
 dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-radius:12px;padding:24px;background:var(--bg);color:var(--ink)}dialog::backdrop{background:#1c1012b3}dialog .bar{padding-block:8px 0}dialog .check{align-items:flex-start;padding-block:8px}
+/* Piano Academy */
+.views button{white-space:nowrap}@media(min-width:761px){.views button{padding-inline:clamp(6px,1.1vw,16px)}header .wrap{column-gap:16px}}
+.sub{max-width:1080px;margin:auto;padding:8px 16px 0;display:flex;gap:4px 20px;overflow-x:auto;scrollbar-width:none}.sub button{flex:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:8px 2px}.sub [aria-pressed=true]{border-color:var(--btn)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));z-index:9;max-width:min(92vw,520px);width:max-content;margin:0;padding:12px 20px;border-radius:8px;background:var(--felt);color:#fff;font-weight:600;box-shadow:0 4px 16px #0004}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px 28px;padding:24px 0;border-bottom:1px solid var(--line)}.stat{display:grid;align-content:start;gap:2px}.stat strong{font-size:20px;line-height:1.25}
+#t-study details{border-block:1px solid var(--line);padding:4px 0}summary{cursor:pointer;font-weight:600;min-height:44px;display:list-item;padding:10px 0}#t-study details>*:not(summary){margin-bottom:12px}#t-study label,.modline,#academy .extra>label{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#t-study select,#academy select,#l-lesson select{font:16px Figtree,sans-serif;min-height:44px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);max-width:100%}
+.take button[aria-pressed=true],.chip.on{font-weight:700}.chip{border-radius:22px;font-weight:400;font-size:15px;padding-inline:14px;max-width:100%;overflow-wrap:anywhere}.chip.on{background:light-dark(#f3e3e5,#4a2229);border-color:var(--soft)}
+.modbox{padding:20px 0;border-bottom:1px solid var(--line)}.modbox>p{margin:14px 0 8px}.modline{justify-content:space-between;gap:8px 24px!important}.modline>div{flex:1 1 260px}.mods button{font-size:15px;flex:1 0 auto}
+.goals{margin:12px 0}.goals ul{margin-top:4px}.goals li{margin-bottom:2px}.extra.first{border-top:0}.by{margin-bottom:12px}#academy .extra .bar{padding-block:8px}#academy h2{font-size:34px}
+.sessions li{flex-wrap:wrap;align-items:center}.sessions li>div{flex:1 1 260px}.sessions li>span:first-child,.sessions li>span:last-child:not(.small){flex:1 1 240px}
+.feats{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px 32px}.feats li{display:grid;gap:2px;align-content:start;margin:0}.feats .got strong{color:light-dark(var(--right),#8cc4f5)}
+.weeks{display:flex;gap:8px;align-items:end;max-width:560px;overflow-x:auto;padding-bottom:4px}.weeks div{flex:1 0 34px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--soft)}.weeks i{width:100%;max-width:44px;background:var(--btn);border-radius:3px 3px 0 0}.weeks b{color:var(--ink)}
+.viewer{background:light-dark(#efe7e8,#120a0b);border-radius:8px}.viewer .pagebox{overflow:auto;max-height:82vh}.viewer canvas{display:block;margin:auto;max-width:none}.viewer img{display:block;max-width:100%;margin:auto}.viewer audio{width:100%;padding:16px}.viewer.full{position:fixed;inset:0;z-index:8;border-radius:0}.viewer.full .pagebox{max-height:100vh;height:100%}.viewer .shut{position:absolute;right:12px;top:12px;z-index:1;background:var(--bg)}.plaintext{white-space:pre-wrap;padding:16px;margin:0;font:16px/1.5 Figtree,sans-serif}#academy input[type=number],#academy .bar input[type=number]{width:72px}
+#practice.full{position:fixed;inset:0;z-index:8;background:var(--bg);overflow:auto}.still{overflow:hidden}#memo textarea{margin-bottom:4px}#memo h3{font-size:22px}
+.passage{position:absolute;background:#e0a10026;border-bottom:3px solid #b98500;pointer-events:none}.passage.hard{background:#c73a001c;border-color:var(--wrong)}.passage span{position:absolute;top:-22px;left:0;color:#7a5b00}
+.teacher form{padding-top:0}.passage-text{border-left:3px solid var(--line);padding-left:16px;margin:12px 0}.keys .down{background:#d995a1!important}.fig.keys{height:110px;padding:0}.explorer .keys .white{color:#4b373b}.check input[type=range]{width:180px;height:auto;min-height:0}#z-now{min-width:64px;opacity:1}
+@media(max-width:560px){.stats{grid-template-columns:1fr 1fr;gap:16px 20px}.sub{gap:4px 16px}}
 </style>
 </head>
 <body>
@@ -126,14 +143,19 @@ dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-r
   <nav class="views"><button id="v-today" data-w="today"></button><button id="v-learn" data-w="learn"></button><button id="v-scales" data-w="scales"></button><button id="v-chords" data-w="chords"></button><button id="v-styles" data-w="styles"></button><button id="v-songs" data-w="songs"></button><button id="v-practice" data-w="practice"></button></nav>
   <div class="lang" role="group" aria-label="Language / Idioma"><button id="en" lang="en">English</button> <button id="pt" lang="pt-BR">Português</button></div>
   <button id="account" hidden></button>
-  <div class="pieces" id="pieces"></div><input id="file" type="file" accept=".pdf,.mxl,.xml,.musicxml,.json,application/pdf" multiple hidden>
+  <div class="pieces" id="pieces"></div><input id="file" type="file" accept=".pdf,.mxl,.xml,.musicxml,.mid,.midi,.json,application/pdf" multiple hidden>
 </div></header>
+<nav class="sub" id="a-nav" hidden></nav><p id="toast" role="status" hidden></p>
 <div id="account-note" role="status" hidden><div class="wrap"><p></p><button></button></div></div>
 <dialog id="account-box" aria-labelledby="account-title"><h2 id="account-title"></h2><p id="account-text" role="status"></p><label class="check" id="account-shared" hidden><input type="checkbox"> <span></span></label><div class="bar" id="account-do"></div></dialog>
 <div id="today" hidden><main class="wrap">
+  <section class="stats" id="t-dash"></section>
   <h2 class="big" data-w="planTitle"></h2><p id="t-hint"></p>
   <ol id="t-list"></ol>
   <button id="t-new" data-w="newPlan"></button>
+  <section id="t-study"></section>
+  <section class="extra" id="t-tips" hidden></section>
+  <section class="extra"><h2 id="t-comp-title"></h2><div class="skills" id="t-comp"></div></section>
   <div class="cols">
     <section><h2 data-w="past"></h2><p id="t-past"></p>
       <div id="t-chart"><div class="axis"><span id="t-top"></span><span>0</span></div><div id="t-bars" role="group"></div><div class="ends"><span id="t-from"></span><span id="t-to"></span></div><p id="t-day" class="small" aria-live="polite"></p></div></section>
@@ -154,6 +176,7 @@ dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-r
     </div>
   </main>
 </div>
+<div id="academy" hidden><main class="wrap" id="academy-box"></main></div>
 <div id="songs" hidden><main class="wrap" id="songs-box"></main></div>
 <div id="practice" hidden>
 <div class="sheet"><div class="wrap"><div id="score"></div></div></div>
@@ -165,7 +188,7 @@ dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-r
     <span id="of"></span>
     <button id="ahead" data-l="ahead">›</button>
     <label><span data-t="hands"></span><select id="hands"><option value="rl"></option><option value="r"></option><option value="l"></option></select></label>
-    <label><span data-t="speed"></span><select id="speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1">100%</option></select></label>
+    <label><span data-t="speed"></span><select id="speed"><option value="0.4">40%</option><option value="0.5">50%</option><option value="0.6">60%</option><option value="0.75">75%</option><option value="0.9">90%</option><option value="1">100%</option><option value="1.15">115%</option></select></label>
     <label class="check" id="repbox" hidden><input type="checkbox" id="reps"> <span data-t="repeats"></span></label>
   </div>
   <div class="bar">
@@ -177,12 +200,16 @@ dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-r
     <button id="check" data-t="check" aria-pressed="false" hidden></button>
     <button id="drop" data-t="drop" hidden></button>
   </div>
+  <div class="bar"><label><span data-t="input"></span><select id="p-input"><option value="mic"></option><option value="midi"></option><option value="screen"></option></select></label><div class="take" id="zoombox" role="group"><button id="z-out" data-l="zoomOut">−</button><button id="z-now" disabled></button><button id="z-in" data-l="zoomIn">+</button></div><button id="full"></button></div>
   <p id="status" role="status" aria-live="polite"></p>
   <div id="meter" aria-hidden="true"><i></i></div>
   <section id="fix" hidden></section>
+  <section class="panel" id="n-info" aria-live="polite" hidden></section>
+  <p class="small" data-t="tapHint"></p>
   <p id="note" hidden></p>
-  <div class="keys" id="keys" aria-hidden="true"></div>
+  <div class="keys" id="keys"></div>
   <section id="map" hidden><h2 data-t="mapTitle"></h2><div class="bar" id="weak" hidden></div><div id="bars"></div><p data-t="mapHint"></p></section>
+  <section class="panel" id="memo" hidden></section>
   <div class="cols">
     <section><h2 data-t="howTitle"></h2><ul id="how"></ul></section>
     <section><h2 data-t="resTitle"></h2><p id="none" data-t="none"></p>
@@ -194,7 +221,11 @@ dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-r
 <footer class="wrap"><div class="cols">
   <section><h2 data-w="metro"></h2>
     <div class="bar"><button id="m-slow" data-wl="slower">−</button><strong id="m-bpm"></strong><button id="m-fast" data-wl="faster">+</button><button class="main" id="m-go"></button><div class="lamps" id="m-lamps" aria-hidden="true"></div></div>
-    <div class="bar"><label><span data-w="beats"></span><select id="m-beats"><option>2</option><option>3</option><option>4</option><option>6</option></select></label></div>
+    <div class="bar"><label><span data-w="beats"></span><select id="m-beats"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>9</option><option>12</option></select></label></div>
+    <label class="check"><span data-w="volume"></span> <input type="range" id="m-volume" min="0" max="100" step="5"></label>
+    <label class="check"><input type="checkbox" id="m-accent"> <span data-w="accent"></span></label>
+    <label class="check"><input type="checkbox" id="m-ramp"> <span data-w="ramp"></span></label>
+    <div class="bar" id="m-rampbox" hidden><label>± <input id="m-by" type="number" min="1" max="30" inputmode="numeric"></label><label><span data-w="rampEvery"></span><input id="m-every" type="number" min="1" max="32" inputmode="numeric"><span data-w="rampBars"></span></label><label><span data-w="rampTo"></span><input id="m-to" type="number" min="40" max="208" inputmode="numeric"></label></div>
     <label class="check"><input type="checkbox" id="m-phones"> <span data-w="phones"></span></label></section>
   <section><h2 data-w="backup"></h2><p data-w="backupText"></p>
     <div class="bar"><button id="b-save" data-w="save"></button><button id="b-load" data-w="load"></button><input id="b-file" type="file" accept=".json,application/json" hidden></div>
@@ -212,9 +243,14 @@ dialog{width:min(480px,calc(100vw - 32px));border:1px solid var(--line);border-r
 <script src="sources.js"></script>
 <script src="genres.js"></script>
 <script src="drive.js"></script>
+<script src="score.js"></script>
 <script src="practice.js"></script>
 <script src="songs.js"></script>
+<script src="academy-lessons.js"></script>
+<script src="academy-course.js"></script>
+<script src="library-data.js"></script>
 <script src="learn.js"></script>
+<script src="academy.js"></script>
 <script src="account.js"></script>
 </body>
 </html>

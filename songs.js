@@ -245,9 +245,9 @@ window.ApolloSongs = (() => {
         const yes = quietly => { if (me.first) { me.tried++; if (!quietly) me.good++; else me.tried--; } marks[all[me.k].i].classList.add(me.first ? 'good' : 'bad'); me.last = Apolo.mic.on ? Apolo.now() : 0; me.before = want(); me.k++; ask(t().right); };
         const no = () => { if (me.first) { me.tried++; me.first = false; } };
         const reveal = () => { no(); const n = K.voicing(want()); kb(n.map(x => Apolo.key(x).midi), tap).paint(n.map(x => Apolo.key(x).midi)); say(t().shown(n.map(Apolo.spell).join(' – '))); };
-        const tap = m => { if (me.over) return; press(m); if (Apolo.mic.on) return; const need = whole(want()); if (!need.includes(m % 12)) { no(); board.paint([], [m]); me.held.clear(); return say(t().heard(name(m % 12))); } me.held.add(m); board.paint([...me.held]); if (need.every(q => [...me.held].some(h => h % 12 === q))) yes(); };
+        const tap = m => { if (me.over) return; press(m); if (Apolo.mic.live) return; const need = whole(want()); if (!need.includes(m % 12)) { no(); board.paint([], [m]); me.held.clear(); return say(t().heard(name(m % 12))); } me.held.add(m); board.paint([...me.held]); if (need.every(q => [...me.held].some(h => h % 12 === q))) yes(); };
         tools.replaceChildren(which, button(t().show, reveal), button(t().end, done)); kb([], tap);
-        if (input === 'mic') { say(t().opening); try { const ok = await Apolo.mic.start(ev => {
+        if (input !== 'screen') { say(t().opening); try { const ok = await Apolo.mic.start(ev => {
           if (me.over || Apolo.now() - me.last < .15) return; const j = K.judge(ev, want()); if (j.status === 'right') return yes();
           if (me.before && Apolo.now() - me.last < .7 && K.judge(ev, me.before).status !== 'wrong') return;                // the last chord still ringing
           if (j.status === 'unsure') { if (++me.vague > 1) yes(true); else say(t().unsure); return; }
